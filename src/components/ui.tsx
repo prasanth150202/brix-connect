@@ -1,0 +1,151 @@
+import Link from "next/link";
+import type { ComponentProps, ReactNode } from "react";
+
+const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
+
+type Variant = "primary" | "secondary" | "danger" | "ghost";
+const variants: Record<Variant, string> = {
+  primary: "bg-brand text-white hover:opacity-90",
+  secondary: "border border-border bg-surface text-foreground hover:bg-gray-50",
+  danger: "bg-red-600 text-white hover:bg-red-700",
+  ghost: "text-foreground hover:bg-gray-100",
+};
+const btnBase =
+  "inline-flex items-center justify-center gap-2 rounded-md px-3.5 py-2 text-sm font-medium transition disabled:opacity-50 disabled:pointer-events-none";
+
+export function Button({ variant = "primary", className, ...p }: ComponentProps<"button"> & { variant?: Variant }) {
+  return <button className={cx(btnBase, variants[variant], className)} {...p} />;
+}
+
+export function ButtonLink({
+  variant = "primary",
+  className,
+  ...p
+}: ComponentProps<typeof Link> & { variant?: Variant }) {
+  return <Link className={cx(btnBase, variants[variant], className)} {...p} />;
+}
+
+export function Input({ className, ...p }: ComponentProps<"input">) {
+  return (
+    <input
+      className={cx(
+        "w-full rounded-md border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20",
+        className,
+      )}
+      {...p}
+    />
+  );
+}
+
+export function Select({ className, ...p }: ComponentProps<"select">) {
+  return (
+    <select
+      className={cx(
+        "w-full rounded-md border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-brand",
+        className,
+      )}
+      {...p}
+    />
+  );
+}
+
+export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+  return (
+    <label className="block space-y-1.5">
+      <span className="text-sm font-medium">{label}</span>
+      {children}
+      {hint ? <span className="block text-xs text-muted">{hint}</span> : null}
+    </label>
+  );
+}
+
+export function Checkbox({ label, hint, ...p }: ComponentProps<"input"> & { label: string; hint?: string }) {
+  return (
+    <label className="flex items-start gap-3">
+      <input type="checkbox" className="mt-0.5 size-4 accent-[var(--brand-primary)]" {...p} />
+      <span>
+        <span className="block text-sm font-medium">{label}</span>
+        {hint ? <span className="block text-xs text-muted">{hint}</span> : null}
+      </span>
+    </label>
+  );
+}
+
+export function Card({ className, ...p }: ComponentProps<"div">) {
+  return <div className={cx("rounded-xl border border-border bg-surface p-6 shadow-sm", className)} {...p} />;
+}
+
+export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
+  return (
+    <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+        {description ? <p className="mt-1 text-sm text-muted">{description}</p> : null}
+      </div>
+      {actions ? <div className="flex gap-2">{actions}</div> : null}
+    </div>
+  );
+}
+
+export function Badge({ tone = "gray", children }: { tone?: "gray" | "green" | "red" | "amber"; children: ReactNode }) {
+  const tones = {
+    gray: "bg-gray-100 text-gray-700",
+    green: "bg-green-100 text-green-800",
+    red: "bg-red-100 text-red-800",
+    amber: "bg-amber-100 text-amber-800",
+  };
+  return <span className={cx("inline-flex rounded-full px-2 py-0.5 text-xs font-medium", tones[tone])}>{children}</span>;
+}
+
+export function Table({ head, children, empty }: { head: string[]; children: ReactNode; empty?: string }) {
+  return (
+    <div className="overflow-x-auto rounded-xl border border-border bg-surface">
+      <table className="w-full text-left text-sm">
+        <thead className="border-b border-border bg-gray-50 text-xs uppercase tracking-wide text-muted">
+          <tr>
+            {head.map((h) => (
+              <th key={h} className="px-4 py-3 font-medium">
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border">{children}</tbody>
+      </table>
+      {empty ? <p className="px-4 py-10 text-center text-sm text-muted">{empty}</p> : null}
+    </div>
+  );
+}
+
+export function Td({ className, ...p }: ComponentProps<"td">) {
+  return <td className={cx("px-4 py-3 align-middle", className)} {...p} />;
+}
+
+export function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: string }) {
+  return (
+    <Card className="p-5">
+      <p className="text-sm text-muted">{label}</p>
+      <p className="mt-1 text-3xl font-semibold">{value}</p>
+      {sub ? <p className="mt-1 text-xs text-muted">{sub}</p> : null}
+    </Card>
+  );
+}
+
+export function ComingSoon({ title, items, milestone }: { title: string; items: string[]; milestone: string }) {
+  return (
+    <div>
+      <PageHeader title={title} />
+      <Card>
+        <Badge tone="amber">{milestone}</Badge>
+        <p className="mt-3 text-sm text-muted">Planned for this section:</p>
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
+          {items.map((i) => (
+            <li key={i}>{i}</li>
+          ))}
+        </ul>
+      </Card>
+    </div>
+  );
+}
+
+export { cx };

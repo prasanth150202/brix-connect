@@ -1,26 +1,31 @@
 @import "tailwindcss";
 
+/* Brand colors are injected per white-label by the root layout. These are fallbacks. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --brand-primary: #1e3a8a;
+  --brand-accent: #f97316;
+  --brand-link: #2563eb;
+  --background: #f7f8fa;
+  --surface: #ffffff;
+  --foreground: #111827;
+  --muted: #6b7280;
+  --border: #e5e7eb;
 }
 
 @theme inline {
+  --color-brand: var(--brand-primary);
+  --color-accent: var(--brand-accent);
+  --color-link: var(--brand-link);
   --color-background: var(--background);
+  --color-surface: var(--surface);
   --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
 }

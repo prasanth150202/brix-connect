@@ -1,0 +1,190 @@
+import "server-only";
+import type { MessageContent } from "@/db/schema";
+import { callJson, graphUrl, truncate, type ApiResult } from "./http";
+import type { NormalizedEvent } from "./types";
+
+/* ---------------- Connecting ---------------- */
+
+export async function verifyWhatsApp(phoneNumberId: string, wabaId: string, token: string) {
+  const info = await callJson<{ display_phone_number?: string; verified_name?: string }>(
+    graphUrl(`${encodeURIComponent(phoneNumberId)}?fields=display_phone_number,verified_name`),
+    { token },
+  );
+  if (!info.ok) return info;
+  // Subscribe our app to the business account's webhooks.
+  const sub = await callJson(graphUrl(`${encodeURIComponent(wabaId)}/subscribed_apps`), { method: "POST", token, body: {} });
+  if (!sub.ok) return { ok: false as const, error: `Number found, but subscribing to its webhooks failed: ${sub.error}` };
+  return { ok: true as const, data: { displayPhone: info.data.display_phone_number ?? "", verifiedName: info.data.verified_name ?? "" } };
+}
+
+/* ---------------- Sending ---------------- */
+
+/* ---------------- Templates ---------------- */
+
+export type TemplateRef = { name: string; language: string; params: string[] };
+
+type MetaTemplate = { name: string; language: string; status: string; category?: string; components?: { type: string; text?: string }[] };
+
+export async function fetchWhatsAppTemplates(wabaId: string, token: string): Promise<ApiResult<MetaTemplate[]>> {
+  const r = await callJson<{ data?: MetaTemplate[] }>(
+    graphUrl(`${encodeURIComponent(wabaId)}/message_templates?fields=name,language,status,category,components&limit=200`),
+    { token },
+  );
+  return r.ok ? { ok: true, data: r.data.data ?? [] } : r;
+}
+
+/** Body text of a template and how many {{n}} variables it takes. */
+export function templateBody(components: { type: string; text?: string }[] = []) {
+  const body = components.find((c) => c.type === "BODY")?.text ?? "";
+  const nums = [...body.matchAll(/\{\{(\d+)\}\}/g)].map((m) => Number(m[1]));
+  return { body, paramCount: nums.length ? Math.max(...nums) : 0 };
+}
+
+export function renderTemplate(body: string, params: string[]) {
+  return body.replace(/\{\{(\d+)\}\}/g, (_, n: string) => params[Number(n) - 1] ?? "");
+}
+
+/** Build the Cloud API message body for our content. */
+export function whatsappPayload(to: string, c: MessageContent): Record<string, unknown> | null {
+  const base = { messaging_product: "whatsapp", recipient_type: "individual", to };
+  const tpl = (c.raw as { template?: TemplateRef } | undefined)?.template;
+  if (c.type === "template" && tpl) {
+    return {
+      ...base,
+      type: "template",
+      template: {
+        name: tpl.name,
+        language: { code: tpl.language },
+        ...(tpl.params.length
+          ? { components: [{ type: "body", parameters: tpl.params.map((p) => ({ type: "text", text: p || "-" })) }] }
+          : {}),
+      },
+    };
+  }
+  const buttons = c.buttons?.slice(0, 3).map((b) => ({ type: "reply", reply: { id: b.id, title: truncate(b.title, 20) } }));
+
+  if (c.type === "image" && c.url) {
+    if (buttons?.length) {
+      return {
+        ...base,
+        type: "interactive",
+        interactive: {
+          type: "button",
+          header: { type: "image", image: { link: c.url } },
+          body: { text: truncate(c.caption || "Choose an option:", 1024) },
+          action: { buttons },
+        },
+      };
+    }
+    return { ...base, type: "image", image: { link: c.url, ...(c.caption ? { caption: truncate(c.caption, 1024) } : {}) } };
+  }
+
+  const text = c.text ?? c.caption ?? (c.url ? c.url : "");
+  if (!text) return null;
+  if (buttons?.length) {
+    return { ...base, type: "interactive", interactive: { type: "button", body: { text: truncate(text, 1024) }, action: { buttons } } };
+  }
+  return { ...base, type: "text", text: { body: truncate(text, 4096), preview_url: true } };
+}
+
+export async function sendWhatsApp(phoneNumberId: string, token: string, to: string, c: MessageContent): Promise<ApiResult<{ id?: string }>> {
+  const body = whatsappPayload(to, c);
+  if (!body) return { ok: false, error: "Nothing to send" };
+  const r = await callJson<{ messages?: { id: string }[] }>(graphUrl(`${encodeURIComponent(phoneNumberId)}/messages`), { token, body });
+  return r.ok ? { ok: true, data: { id: r.data.messages?.[0]?.id } } : r;
+}
+
+/* ---------------- Receiving ---------------- */
+
+type WaMessage = {
+  from: string;
+  id: string;
+  type: string;
+  text?: { body: string };
+  interactive?: { type: string; button_reply?: { id: string; title: string }; list_reply?: { id: string; title: string } };
+  button?: { payload: string; text: string };
+  image?: { caption?: string; id: string };
+  video?: { caption?: string; id: string };
+  document?: { caption?: string; id: string; filename?: string };
+  audio?: { id: string };
+  sticker?: { id: string };
+  location?: { latitude: number; longitude: number; name?: string };
+};
+type WaValue = {
+  metadata?: { phone_number_id?: string };
+  contacts?: { wa_id: string; profile?: { name?: string } }[];
+  messages?: WaMessage[];
+  statuses?: { id: string; status: string; recipient_id: string; errors?: { title?: string; message?: string; code?: number }[] }[];
+};
+
+export type ParsedEvent = { channelExternalId: string; contactKeySuffix: string; providerEventId: string; event: NormalizedEvent };
+
+export function parseWhatsAppWebhook(body: unknown): ParsedEvent[] {
+  const out: ParsedEvent[] = [];
+  const entries = (body as { entry?: { changes?: { field?: string; value?: WaValue }[] }[] })?.entry ?? [];
+  for (const entry of entries) {
+    for (const change of entry.changes ?? []) {
+      const v = change.value;
+      const phoneNumberId = v?.metadata?.phone_number_id;
+      if (!v || !phoneNumberId) continue;
+
+      for (const m of v.messages ?? []) {
+        const name = v.contacts?.find((c) => c.wa_id === m.from)?.profile?.name;
+        out.push({
+          channelExternalId: phoneNumberId,
+          contactKeySuffix: m.from,
+          providerEventId: `msg:${m.id}`,
+          event: { kind: "message", externalId: m.from, profileName: name, phone: `+${m.from}`, providerMessageId: m.id, input: inputOf(m) },
+        });
+      }
+      for (const s of v.statuses ?? []) {
+        if (!["sent", "delivered", "read", "failed"].includes(s.status)) continue;
+        const err = s.errors?.[0];
+        out.push({
+          channelExternalId: phoneNumberId,
+          contactKeySuffix: s.recipient_id,
+          providerEventId: `status:${s.id}:${s.status}`,
+          event: {
+            kind: "status",
+            providerMessageId: s.id,
+            status: s.status as "sent" | "delivered" | "read" | "failed",
+            error: err ? `${err.message || err.title || "Failed"}${err.code ? ` (code ${err.code})` : ""}` : undefined,
+          },
+        });
+      }
+    }
+  }
+  return out;
+}
+
+function inputOf(m: WaMessage): Extract<NormalizedEvent, { kind: "message" }>["input"] {
+  switch (m.type) {
+    case "text":
+      return { kind: "text", text: m.text?.body ?? "" };
+    case "interactive": {
+      const r = m.interactive?.button_reply ?? m.interactive?.list_reply;
+      return r ? { kind: "button", buttonId: r.id, title: r.title } : { kind: "text", text: "" };
+    }
+    case "button": // quick-reply button on a template message
+      return { kind: "button", buttonId: m.button?.payload ?? "", title: m.button?.text ?? "" };
+    case "image":
+      return { kind: "media", mediaType: "image", caption: m.image?.caption, raw: { mediaId: m.image?.id } };
+    case "video":
+      return { kind: "media", mediaType: "video", caption: m.video?.caption, raw: { mediaId: m.video?.id } };
+    case "document":
+      return { kind: "media", mediaType: "file", caption: m.document?.caption ?? m.document?.filename, raw: { mediaId: m.document?.id } };
+    case "audio":
+      return { kind: "media", mediaType: "audio", raw: { mediaId: m.audio?.id } };
+    case "sticker":
+      return { kind: "media", mediaType: "sticker", raw: { mediaId: m.sticker?.id } };
+    case "location":
+      return {
+        kind: "media",
+        mediaType: "location",
+        caption: m.location?.name,
+        raw: { latitude: m.location?.latitude, longitude: m.location?.longitude },
+      };
+    default:
+      return { kind: "media", mediaType: "other", raw: { type: m.type } };
+  }
+}
