@@ -19,6 +19,9 @@ import { getEntitlements, type Entitlements } from "@/lib/billing/entitlements";
 import { emit } from "@/lib/automations";
 import { moveContactToStage } from "@/lib/pipelines";
 import { conversationFor } from "@/lib/messages";
+import { countConversion, findEntryPoint, refFromText } from "@/lib/entry-points";
+import { bookingToken } from "@/lib/booking";
+import { platformOrigin } from "@/lib/tenant-url";
 import { recordInbound, sendOutbound, type Contact, type Conversation, type MessageContent } from "@/lib/messages";
 import { publish } from "@/lib/realtime";
 
@@ -78,12 +81,19 @@ export async function handleInbound(opts: {
   isNewContact: boolean;
   /** Provider's message id (WhatsApp wamid, Messenger mid...). */
   channelMessageId?: string;
+  /** Entry-point code the contact arrived with, if any. */
+  ref?: string;
+  /** Start this flow regardless of keywords (e.g. Instagram story reply automation). */
+  startFlowId?: number;
 }): Promise<void> {
   const { input } = opts;
+  const ref = opts.ref ?? (input.kind === "text" ? refFromText(input.text) : null);
   await withContactLock(opts.contact.id, async () => {
     const content: MessageContent =
-      input.kind === "text"
-        ? { type: "text", text: input.text }
+      input.kind === "text" && !input.text && ref
+        ? { type: "event", text: "Opened the chat from a link" }
+        : input.kind === "text"
+          ? { type: "text", text: input.text }
         : input.kind === "button"
           ? { type: "text", text: input.title, raw: { buttonId: input.buttonId } }
           : { type: input.mediaType, caption: input.caption, raw: input.raw };
@@ -120,6 +130,25 @@ export async function handleInbound(opts: {
 
     // In development mode only testers (tagged contacts) get bot replies.
     if (ctx.workspace.devMode && !ctx.tags.has(TESTER_TAG)) return;
+
+    // Arrived through an entry-point link: tag them and start that link's flow.
+    if (ref) {
+      const ep = await findEntryPoint(ctx.workspace.id, ref);
+      if (ep) {
+        await countConversion(ep.id);
+        if (ep.tag) {
+          await addTag(ctx.contact, ep.tag);
+          ctx.tags.add(ep.tag);
+        }
+        const flow = ep.flowId ? await loadFlow(ctx.workspace.id, ep.flowId) : null;
+        if (flow) return startFlow(ctx, flow);
+      }
+    }
+
+    if (opts.startFlowId) {
+      const flow = await loadFlow(ctx.workspace.id, opts.startFlowId);
+      if (flow) return startFlow(ctx, flow);
+    }
 
     if (await resumeWaiting(ctx, input)) return;
 
@@ -432,6 +461,19 @@ async function runFrom(ctx: Ctx, flow: LoadedFlow, nodeId: string | null) {
         await aiReply(ctx, node.data.instruction);
         current = nextNode(flow.graph, node.id, "next");
         break;
+
+      case "booking": {
+        const [cal] = await db
+          .select({ id: schema.calendars.id, active: schema.calendars.active })
+          .from(schema.calendars)
+          .where(and(eq(schema.calendars.id, node.data.calendarId), eq(schema.calendars.workspaceId, ctx.workspace.id)));
+        if (cal?.active) {
+          const link = `${await platformOrigin(ctx.workspace.whitelabelId)}/book/${cal.id}?t=${bookingToken(ctx.contact.id, cal.id)}`;
+          await say(ctx, { type: "text", text: `${interpolate(ctx, node.data.text)}\n${link}` });
+        }
+        current = nextNode(flow.graph, node.id, "next");
+        break;
+      }
     }
   }
 }

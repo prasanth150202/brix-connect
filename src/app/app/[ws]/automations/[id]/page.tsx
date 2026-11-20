@@ -19,7 +19,7 @@ export default async function RulePage({ params }: { params: Promise<{ ws: strin
     .where(and(eq(schema.automationRules.id, Number(id) || 0), eq(schema.automationRules.workspaceId, workspace.id)));
   if (!rule) notFound();
   const wsId = String(workspace.id);
-  const [tags, fields, sequences, flows, pipelines] = await Promise.all([
+  const [tags, fields, sequences, flows, pipelines, calendars] = await Promise.all([
     db.select({ name: schema.tags.name }).from(schema.tags).where(eq(schema.tags.workspaceId, workspace.id)).orderBy(asc(schema.tags.name)),
     db.select({ name: schema.customFields.name }).from(schema.customFields).where(eq(schema.customFields.workspaceId, workspace.id)),
     db.select({ id: schema.sequences.id, name: schema.sequences.name }).from(schema.sequences).where(eq(schema.sequences.workspaceId, workspace.id)),
@@ -32,6 +32,7 @@ export default async function RulePage({ params }: { params: Promise<{ ws: strin
       .select({ id: schema.pipelines.id, name: schema.pipelines.name, stages: schema.pipelines.stages })
       .from(schema.pipelines)
       .where(eq(schema.pipelines.workspaceId, workspace.id)),
+    db.select({ id: schema.calendars.id, name: schema.calendars.name }).from(schema.calendars).where(eq(schema.calendars.workspaceId, workspace.id)),
   ]);
 
   return (
@@ -46,7 +47,7 @@ export default async function RulePage({ params }: { params: Promise<{ ws: strin
         events={RULE_EVENTS}
         tags={tags.map((t) => t.name)}
         fields={fields.map((f) => f.name)}
-        refs={{ sequences, flows, pipelines }}
+        refs={{ sequences, flows, pipelines, calendars }}
         initial={{
           name: rule.name,
           event: rule.event,

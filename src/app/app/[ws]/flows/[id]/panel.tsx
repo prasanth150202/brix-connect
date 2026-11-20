@@ -14,6 +14,7 @@ export type Refs = {
   sequences: { id: number; name: string }[];
   flows: { id: number; name: string }[];
   pipelines: { id: number; name: string; stages: { id: string; name: string }[] }[];
+  calendars: { id: number; name: string }[];
 };
 
 function Label({ text, children, hint }: { text: string; children: ReactNode; hint?: string }) {
@@ -65,6 +66,7 @@ export function NodePanel(props: {
         {node.type === "action" ? <ActionFields node={node} refs={props.refs} onChange={props.onChange} /> : null}
         {node.type === "delay" ? <DelayFields node={node} onChange={props.onChange} /> : null}
         {node.type === "ai" ? <AiFields node={node} onChange={props.onChange} /> : null}
+        {node.type === "booking" ? <BookingFields node={node} calendars={props.refs.calendars} onChange={props.onChange} /> : null}
       </fieldset>
     </aside>
   );
@@ -353,6 +355,39 @@ function DelayFields({ node, onChange }: { node: Of<"delay">; onChange: (d: Of<"
         The flow continues after this time. It&apos;s skipped if an agent takes over the chat or the flow is republished meanwhile.
         On WhatsApp, messages more than 24 hours after the contact&apos;s last message need a template.
       </p>
+    </>
+  );
+}
+
+function BookingFields({
+  node,
+  calendars,
+  onChange,
+}: {
+  node: Of<"booking">;
+  calendars: { id: number; name: string }[];
+  onChange: (d: Of<"booking">["data"]) => void;
+}) {
+  const d = node.data;
+  return (
+    <>
+      <Label text="Calendar">
+        {calendars.length ? (
+          <select className={input} value={d.calendarId} onChange={(e) => onChange({ ...d, calendarId: Number(e.target.value) })}>
+            <option value={0}>Choose a calendar…</option>
+            {calendars.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <p className="text-[11px] text-gray-500">Create a calendar in Tools → Appointment booking first.</p>
+        )}
+      </Label>
+      <Label text="Message" hint="A personal booking link is added below this text. It's valid for 7 days.">
+        <textarea className={input} rows={3} value={d.text} onChange={(e) => onChange({ ...d, text: e.target.value })} />
+      </Label>
     </>
   );
 }

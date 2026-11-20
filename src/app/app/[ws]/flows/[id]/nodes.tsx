@@ -21,6 +21,7 @@ export const NODE_META: Record<NodeType, { label: string; color: string; hint: s
   action: { label: "Actions", color: "#db2777", hint: "Tag, set fields, sequences, hand over" },
   delay: { label: "Wait", color: "#475569", hint: "Pause, then continue later" },
   ai: { label: "AI reply", color: "#0d9488", hint: "Answer with the AI Center's assistant" },
+  booking: { label: "Booking link", color: "#0891b2", hint: "Send a personal link to book an appointment" },
 };
 
 const handleClass = "!size-3 !border-2 !border-white !bg-gray-400";
@@ -184,7 +185,18 @@ function AiNode({ data, selected }: NodeProps<Node<Extract<FlowNode, { type: "ai
   );
 }
 
+function BookingNode({ data, selected }: NodeProps<Node<Extract<FlowNode, { type: "booking" }>["data"], "booking">>) {
+  return (
+    <Card type="booking" selected={selected}>
+      <p className="whitespace-pre-wrap text-gray-800">{clip(data.text)}</p>
+      <p className="text-gray-500">{data.calendarId ? "+ personal booking link" : <span className="italic text-gray-400">No calendar selected</span>}</p>
+      <Output id="next" label="After sending" />
+    </Card>
+  );
+}
+
 export const nodeTypes = {
+  bx_booking: BookingNode,
   bx_delay: DelayNode,
   bx_ai: AiNode,
   bx_start: StartNode,

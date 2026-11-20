@@ -3,6 +3,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { schedule } from "./jobs";
+import { contactJson, dispatchWebhook, hasWebhookFor } from "./webhooks";
 
 export const RULE_EVENTS: { id: schema.RuleEvent; label: string; filter?: "tag" | "field" | "stage" }[] = [
   { id: "contact_created", label: "A new contact is created" },
@@ -23,11 +24,31 @@ export function withRuleDepth<T>(depth: number, fn: () => Promise<T>) {
   return depthStore.run({ depth }, fn);
 }
 
+const WEBHOOK_FOR: Partial<Record<schema.RuleEvent, schema.WebhookEvent>> = {
+  contact_created: "contact.created",
+  tag_added: "tag.added",
+  tag_removed: "tag.removed",
+  field_changed: "field.changed",
+  handed_over: "conversation.handed_over",
+};
+
 /**
- * Something happened to a contact. If any active rule listens for it, queue a job
- * that evaluates the rules (asynchronously, outside the current request/flow).
+ * Something happened to a contact. Notify webhook subscribers, and if any active rule
+ * listens for it, queue a job that evaluates the rules (outside the current request/flow).
  */
 export async function emit(workspaceId: number, event: schema.RuleEvent, contactId: number, filterValue = ""): Promise<void> {
+  const hook = WEBHOOK_FOR[event];
+  if (hook) {
+    try {
+      if (await hasWebhookFor(workspaceId, hook)) {
+        const [contact] = await db.select().from(schema.contacts).where(eq(schema.contacts.id, contactId));
+        const extra = event.startsWith("tag_") ? { tag: filterValue } : event === "field_changed" ? { field: filterValue } : {};
+        if (contact) await dispatchWebhook(workspaceId, hook, { contact: contactJson(contact), ...extra });
+      }
+    } catch (e) {
+      console.error("[automations] webhook dispatch failed", e);
+    }
+  }
   const depth = depthStore.getStore()?.depth ?? 0;
   if (depth >= MAX_DEPTH) return;
   try {

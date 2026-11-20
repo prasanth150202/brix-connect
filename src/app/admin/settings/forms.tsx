@@ -1,8 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState, useTransition } from "react";
 import { Button, Checkbox, Field, Input } from "@/components/ui";
-import { addDomain, updateWhitelabel } from "../actions";
+import { addDomain, updateWhitelabel, verifyDomain } from "../actions";
 
 type Initial = {
   name: string;
@@ -98,5 +98,28 @@ export function DomainForm() {
       </Button>
       {state?.error ? <p className="w-full text-sm text-red-600">{state.error}</p> : null}
     </form>
+  );
+}
+
+export function VerifyButton({ host }: { host: string }) {
+  const [pending, start] = useTransition();
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-3">
+      <button
+        type="button"
+        disabled={pending}
+        onClick={() =>
+          start(async () => {
+            const r = await verifyDomain(host);
+            setMsg({ ok: r.ok, text: r.message });
+          })
+        }
+        className="rounded-md border border-amber-300 bg-white px-3 py-1 font-medium"
+      >
+        {pending ? "Checking DNS…" : "Verify"}
+      </button>
+      {msg ? <span className={msg.ok ? "text-green-700" : "text-red-700"}>{msg.text}</span> : null}
+    </div>
   );
 }

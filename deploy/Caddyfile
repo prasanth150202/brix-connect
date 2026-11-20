@@ -1,0 +1,25 @@
+# HTTPS for the platform host and for every verified reseller domain.
+# Certificates for reseller domains are issued on first visit ("on-demand"),
+# but only after the app confirms the domain is verified (/api/tls/ask).
+{
+	email {$ACME_EMAIL}
+	on_demand_tls {
+		ask http://app:3000/api/tls/ask
+	}
+}
+
+{$PLATFORM_HOST} {
+	reverse_proxy app:3000 {
+		# Stream Server-Sent Events (inbox, webchat) without buffering.
+		flush_interval -1
+	}
+}
+
+https:// {
+	tls {
+		on_demand
+	}
+	reverse_proxy app:3000 {
+		flush_interval -1
+	}
+}

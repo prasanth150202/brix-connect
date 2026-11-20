@@ -1,0 +1,69 @@
+# Production stack: Postgres, the app (web + background worker), Caddy (HTTPS), daily backups.
+#
+#   cd deploy && docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+#
+name: brix
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: brix
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.production}
+      POSTGRES_DB: brix
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U brix -d brix"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    # Not published: only reachable from the app and backup containers.
+
+  app:
+    build: ..
+    restart: unless-stopped
+    env_file: .env.production
+    environment:
+      DATABASE_URL: postgres://brix:${POSTGRES_PASSWORD}@postgres:5432/brix
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # Scale with `--scale app=N`; the queue and jobs are safe to run on every instance.
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      PLATFORM_HOST: ${PLATFORM_HOST:?set PLATFORM_HOST in .env.production}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env.production}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+
+  backup:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+    volumes:
+      - ./backups:/backups
+      - ./backup.sh:/backup.sh:ro
+    entrypoint: ["sh", "/backup.sh"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

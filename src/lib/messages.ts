@@ -3,6 +3,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { publish } from "./realtime";
 import { deliver } from "./channels";
+import { contactJson, dispatchWebhook, hasWebhookFor } from "./webhooks";
 
 export type Contact = typeof schema.contacts.$inferSelect;
 export type Conversation = typeof schema.conversations.$inferSelect;
@@ -61,6 +62,13 @@ export async function recordInbound(conversation: Conversation, content: Message
     .set({ lastInteractionAt: msg.createdAt })
     .where(eq(schema.contacts.id, conversation.contactId));
   await publish(conversation.workspaceId, { type: "message", conversationId: conversation.id, messageId: msg.id });
+  if (content.type !== "event" && (await hasWebhookFor(conversation.workspaceId, "message.received"))) {
+    const [contact] = await db.select().from(schema.contacts).where(eq(schema.contacts.id, conversation.contactId));
+    await dispatchWebhook(conversation.workspaceId, "message.received", {
+      contact: contactJson(contact),
+      message: { id: msg.id, type: content.type, text: content.text ?? content.caption ?? null, created_at: msg.createdAt.toISOString() },
+    });
+  }
   return msg;
 }
 

@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
-import { eq } from "drizzle-orm";
+import { and, eq, isNotNull } from "drizzle-orm";
 import { db, schema } from "@/db";
 
 export type Whitelabel = typeof schema.whitelabels.$inferSelect;
@@ -25,7 +25,7 @@ export const getWhitelabel = cache(async (): Promise<Whitelabel | null> => {
     .select({ wl: schema.whitelabels })
     .from(schema.domains)
     .innerJoin(schema.whitelabels, eq(schema.domains.whitelabelId, schema.whitelabels.id))
-    .where(eq(schema.domains.host, host))
+    .where(and(eq(schema.domains.host, host), isNotNull(schema.domains.verifiedAt)))
     .limit(1);
   if (row?.wl.active) return row.wl;
   if (row) return null;

@@ -11,6 +11,7 @@
  *   action    -> "next"
  *   delay     -> "next" (continues later, via a scheduled job)
  *   ai        -> "next" (after the AI's reply)
+ *   booking   -> "next" (after sending the booking link)
  */
 import { z } from "zod";
 
@@ -102,6 +103,12 @@ export const nodeSchema = z.discriminatedUnion("type", [
   }),
   z.object({
     id,
+    type: z.literal("booking"),
+    position,
+    data: z.object({ calendarId: z.number().int().nonnegative(), text: longText.default("Pick a time that suits you:") }),
+  }),
+  z.object({
+    id,
     type: z.literal("ai"),
     position,
     data: z.object({ instruction: longText.default("") }),
@@ -160,6 +167,7 @@ export function validateForPublish(graph: FlowGraph): string[] {
       errors.push("An image block needs an https:// URL.");
     if (n.type === "input" && !n.data.prompt.trim()) errors.push("A question node has no question text.");
     if (n.type === "condition" && n.data.rules.length === 0) errors.push("A condition node has no rules.");
+    if (n.type === "booking" && !n.data.calendarId) errors.push("A booking step has no calendar selected.");
     if (n.type === "action" && n.data.actions.some((a) => (a.type === "subscribe_sequence" || a.type === "unsubscribe_sequence") && !a.sequenceId))
       errors.push("A sequence action has no sequence selected.");
     if (n.type === "action" && n.data.actions.some((a) => a.type === "start_flow" && !a.flowId)) errors.push("A “start flow” action has no flow selected.");
@@ -216,6 +224,6 @@ export function stripAccountRefs(graph: FlowGraph): FlowGraph {
               ),
             },
           },
-    ),
+    ).map((n) => (n.type === "booking" ? { ...n, data: { ...n.data, calendarId: 0 } } : n)),
   };
 }

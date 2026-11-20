@@ -54,12 +54,23 @@ export const whitelabels = pgTable("whitelabels", {
 });
 
 export const domains = pgTable("domains", {
-  host: text("host").primaryKey(), // lowercase, no port, e.g. "app.zingbot.io"
+  host: text("host").primaryKey(), // lowercase, no port, e.g. "app.yourbrand.com"
   whitelabelId: integer("whitelabel_id")
     .notNull()
     .references(() => whitelabels.id, { onDelete: "cascade" }),
   isPrimary: boolean("is_primary").notNull().default(false),
+  /** Proof of ownership: a DNS TXT record `_brix-verify.<host>` with this value. */
+  verifyToken: text("verify_token"),
+  /** Unverified domains don't serve the white-label and get no TLS certificate. */
+  verifiedAt: timestamp("verified_at", { withTimezone: true }),
   createdAt: createdAt(),
+});
+
+/** Fixed-window counters shared by all server instances. */
+export const rateLimits = pgTable("rate_limits", {
+  key: text("key").primaryKey(),
+  windowStart: timestamp("window_start", { withTimezone: true }).notNull(),
+  count: integer("count").notNull(),
 });
 
 /* ------------------------------------------------------------------ */
@@ -773,6 +784,138 @@ export const flowTemplates = pgTable("flow_templates", {
   graph: jsonb("graph").$type<FlowGraph>().notNull(),
   status: templateStatus("status").notNull().default("pending"),
   installs: integer("installs").notNull().default(0),
+  createdAt: createdAt(),
+});
+
+/* ------------------------------------------------------------------ */
+/* Entry-point links & QR codes                                        */
+/* ------------------------------------------------------------------ */
+
+export const entryPoints = pgTable(
+  "entry_points",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    workspaceId: bigint("workspace_id", { mode: "number" })
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    /** Public short code used in /r/<code> and in channel deep links. */
+    code: text("code").notNull().unique(),
+    channelId: bigint("channel_id", { mode: "number" })
+      .notNull()
+      .references(() => channels.id, { onDelete: "cascade" }),
+    flowId: bigint("flow_id", { mode: "number" }).references(() => flows.id, { onDelete: "set null" }),
+    /** Tag given to contacts who arrive through this link. */
+    tag: text("tag").notNull().default(""),
+    /** WhatsApp: the message pre-filled in the chat box. */
+    prefill: text("prefill").notNull().default(""),
+    clicks: integer("clicks").notNull().default(0),
+    conversions: integer("conversions").notNull().default(0),
+    createdAt: createdAt(),
+  },
+);
+
+/* ------------------------------------------------------------------ */
+/* Webhooks & API                                                      */
+/* ------------------------------------------------------------------ */
+
+export type WebhookEvent =
+  | "contact.created"
+  | "message.received"
+  | "tag.added"
+  | "tag.removed"
+  | "field.changed"
+  | "conversation.handed_over"
+  | "booking.created"
+  | "booking.cancelled";
+
+export const webhookEndpoints = pgTable("webhook_endpoints", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  workspaceId: bigint("workspace_id", { mode: "number" })
+    .notNull()
+    .references(() => workspaces.id, { onDelete: "cascade" }),
+  url: text("url").notNull(),
+  /** Signs deliveries (HMAC-SHA256); encrypted at rest. */
+  secret: text("secret").notNull(),
+  events: text("events").array().$type<WebhookEvent[]>().notNull(),
+  active: boolean("active").notNull().default(true),
+  lastStatus: text("last_status"),
+  lastDeliveryAt: timestamp("last_delivery_at", { withTimezone: true }),
+  createdAt: createdAt(),
+});
+
+/* ------------------------------------------------------------------ */
+/* Appointment booking                                                 */
+/* ------------------------------------------------------------------ */
+
+/** Weekday (0 = Sunday) -> list of [start, end] "HH:MM" ranges in the calendar's timezone. */
+export type WeeklyHours = Record<string, [string, string][]>;
+
+export const calendars = pgTable("calendars", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  workspaceId: bigint("workspace_id", { mode: "number" })
+    .notNull()
+    .references(() => workspaces.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  description: text("description").notNull().default(""),
+  timezone: text("timezone").notNull(),
+  slotMinutes: integer("slot_minutes").notNull().default(30),
+  hours: jsonb("hours").$type<WeeklyHours>().notNull(),
+  /** Bookable this many days ahead. */
+  daysAhead: integer("days_ahead").notNull().default(14),
+  /** Minimum notice before a slot, in minutes. */
+  minNoticeMinutes: integer("min_notice_minutes").notNull().default(60),
+  /** Bookings allowed per slot (e.g. a clinic with two chairs). */
+  capacity: integer("capacity").notNull().default(1),
+  active: boolean("active").notNull().default(true),
+  createdAt: createdAt(),
+});
+
+export const bookingStatus = pgEnum("booking_status", ["confirmed", "cancelled"]);
+
+export const bookings = pgTable(
+  "bookings",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    calendarId: bigint("calendar_id", { mode: "number" })
+      .notNull()
+      .references(() => calendars.id, { onDelete: "cascade" }),
+    contactId: bigint("contact_id", { mode: "number" }).references(() => contacts.id, { onDelete: "set null" }),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+    name: text("name").notNull(),
+    phone: text("phone"),
+    email: text("email"),
+    note: text("note").notNull().default(""),
+    status: bookingStatus("status").notNull().default("confirmed"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("bookings_slot_idx").on(t.calendarId, t.startsAt)],
+);
+
+/* ------------------------------------------------------------------ */
+/* Comment automations (Facebook / Instagram)                          */
+/* ------------------------------------------------------------------ */
+
+export const commentAutomations = pgTable("comment_automations", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  workspaceId: bigint("workspace_id", { mode: "number" })
+    .notNull()
+    .references(() => workspaces.id, { onDelete: "cascade" }),
+  channelId: bigint("channel_id", { mode: "number" })
+    .notNull()
+    .references(() => channels.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  /** Only comments on this post/media id; empty = any post. */
+  postId: text("post_id").notNull().default(""),
+  /** Comment must contain one of these (case-insensitive); empty = any comment. */
+  keywords: text("keywords").array().notNull().default([]),
+  /** One is picked at random so replies don't look automated. Empty = no public reply. */
+  publicReplies: text("public_replies").array().notNull().default([]),
+  /** Sent privately to the commenter's inbox. Empty = none. */
+  privateReply: text("private_reply").notNull().default(""),
+  active: boolean("active").notNull().default(true),
+  triggered: integer("triggered").notNull().default(0),
   createdAt: createdAt(),
 });
 

@@ -4,6 +4,8 @@ import { db, schema } from "@/db";
 import { runBroadcast } from "./broadcasts";
 import { resumeFlowAfterDelay, runRuleForContact, startFlowById } from "./engine";
 import { withRuleDepth } from "./automations";
+import { deliverWebhook } from "./webhooks";
+import { sendReminder } from "./booking";
 import { and, sql } from "drizzle-orm";
 import type { Job } from "./jobs";
 import { conversationFor } from "./messages";
@@ -16,6 +18,10 @@ export const jobHandlers: Record<string, Handler> = {
     resumeFlowAfterDelay(p as { contactId: number; flowId: number; flowVersion: number; nodeId: string }),
 
   "broadcast.send": (p) => runBroadcast(Number(p.broadcastId)),
+
+  "booking.reminder": (p) => sendReminder(Number(p.bookingId)),
+
+  "webhook.deliver": (p) => deliverWebhook(p as { endpointId: number; body: Record<string, unknown> }),
 
   "rule.run": async (p) => {
     const { workspaceId, event, contactId, filterValue, depth } = p as {

@@ -7,10 +7,13 @@ import { telegramAnswerCallback } from "./channels/telegram";
 import type { NormalizedEvent } from "./channels/types";
 import { handleInbound } from "./engine";
 import { emit } from "./automations";
+import { handleComment } from "./comments";
 import { conversationFor } from "./messages";
 import { claimNext, markDone, markFailed, onWake, releaseStale, type QueuedEvent } from "./queue";
 import { claimJob, failJob, finishJob, onJobWake, releaseStaleJobs } from "./jobs";
 import { jobHandlers } from "./job-handlers";
+import { beat } from "./heartbeat";
+import { sql } from "drizzle-orm";
 import { publish } from "./realtime";
 
 const CONCURRENCY = 4;
@@ -40,6 +43,7 @@ export function startWorker() {
   const loop = async () => {
     for (;;) {
       try {
+        beat();
         const event = await claimNext();
         if (!event) {
           await idle();
@@ -97,6 +101,23 @@ export function startWorker() {
     }
   };
   for (let i = 0; i < JOB_CONCURRENCY; i++) void jobLoop();
+
+  // Hourly housekeeping; the advisory lock makes it run on one server at a time.
+  const housekeeping = () =>
+    db
+      .transaction(async (tx) => {
+        const [{ got }] = await tx.execute<{ got: boolean }>(sql`select pg_try_advisory_xact_lock(424242) as got`);
+        if (!got) return;
+        await tx.execute(sql`delete from inbound_events where status in ('done', 'failed') and created_at < now() - interval '14 days'`);
+        await tx.execute(sql`delete from jobs where status in ('done', 'cancelled') and created_at < now() - interval '14 days'`);
+        await tx.execute(sql`delete from jobs where status = 'failed' and created_at < now() - interval '30 days'`);
+        await tx.execute(sql`delete from login_codes where created_at < now() - interval '1 day'`);
+        await tx.execute(sql`delete from sessions where expires_at < now()`);
+        await tx.execute(sql`delete from rate_limits where window_start < now() - interval '1 day'`);
+      })
+      .catch((e) => console.error("[worker] housekeeping failed", e));
+  setTimeout(() => void housekeeping(), 60_000).unref();
+  setInterval(() => void housekeeping(), 3_600_000).unref();
   console.log(`[worker] started (${CONCURRENCY} event loops, ${JOB_CONCURRENCY} job loops)`);
 }
 
@@ -112,6 +133,7 @@ export async function processEvent(event: QueuedEvent) {
 
   const p = event.payload;
   if (p.kind === "status") return applyStatus(row.workspace.id, p);
+  if (p.kind === "comment") return handleComment(row.channel, p);
   return handleMessage(row.channel, row.workspace, p);
 }
 
@@ -212,5 +234,10 @@ async function handleMessage(
     isNewContact: !prior,
     channelMessageId: p.providerMessageId,
     input: p.input,
+    ref: p.ref,
+    // Instagram story replies/mentions start the flow configured on the channel.
+    startFlowId: p.trigger
+      ? Number((p.trigger === "story_reply" ? channel.config.storyReplyFlowId : channel.config.storyMentionFlowId) ?? 0) || undefined
+      : undefined,
   });
 }

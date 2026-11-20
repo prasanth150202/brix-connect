@@ -1,3 +1,4 @@
+import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { isWorkspaceTeam } from "@/lib/auth";
@@ -19,12 +20,13 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 }
 
 const bodySchema = z.union([
-  z.object({ token: z.string(), text: z.string().trim().min(1).max(2000) }),
+  z.object({ token: z.string(), text: z.string().trim().min(1).max(2000), ref: z.string().regex(/^[A-Za-z0-9]{6,16}$/).optional() }),
   z.object({ token: z.string(), buttonId: z.string().min(1).max(64), title: z.string().trim().min(1).max(20) }),
 ]);
 
 /** Visitor sends a message or taps a button. */
 export async function POST(request: Request, { params }: { params: Promise<{ key: string }> }) {
+  if (!(await rateLimit(`webchat-msg:${clientIp(request.headers)}`, 60, 60))) return NextResponse.json({ error: "Too many requests" }, { status: 429 });
   const { key } = await params;
   const target = await resolveWebchat(key);
   if (!target) return NextResponse.json({ error: "Chat not found" }, { status: 404 });
@@ -51,6 +53,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ key
     contact: visitor.contact,
     conversation: visitor.conversation,
     isNewContact,
+    ref: "ref" in parsed.data ? parsed.data.ref : undefined,
     input:
       "text" in parsed.data
         ? { kind: "text", text: parsed.data.text }

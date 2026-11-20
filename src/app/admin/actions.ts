@@ -1,5 +1,7 @@
 "use server";
 
+import { randomBytes } from "node:crypto";
+import { resolveTxt } from "node:dns/promises";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { and, eq } from "drizzle-orm";
@@ -137,7 +139,7 @@ export async function addDomain(_: FormState, form: FormData): Promise<FormState
   if (!HOST.test(host)) return { error: "Enter a host name like app.yourbrand.com" };
   const inserted = await db
     .insert(schema.domains)
-    .values({ host, whitelabelId: session.whitelabel.id })
+    .values({ host, whitelabelId: session.whitelabel.id, verifyToken: randomBytes(16).toString("hex") })
     .onConflictDoNothing()
     .returning();
   if (inserted.length === 0) return { error: "That domain is already in use." };
@@ -145,11 +147,37 @@ export async function addDomain(_: FormState, form: FormData): Promise<FormState
   return { saved: true };
 }
 
+/** Check the domain's TXT record and mark it verified. */
+export async function verifyDomain(host: string): Promise<{ ok: boolean; message: string }> {
+  const { session, admin } = await requireAdmin("settings");
+  if (!admin.superAdmin) return { ok: false, message: "Only super admins can verify domains." };
+  const [d] = await db
+    .select()
+    .from(schema.domains)
+    .where(and(eq(schema.domains.host, host), eq(schema.domains.whitelabelId, session.whitelabel.id)));
+  if (!d) return { ok: false, message: "Domain not found." };
+  if (d.verifiedAt) return { ok: true, message: "Already verified." };
+  let records: string[] = [];
+  try {
+    records = (await resolveTxt(`_brix-verify.${host}`)).map((chunks) => chunks.join(""));
+  } catch {
+    return { ok: false, message: `No TXT record found at _brix-verify.${host} yet. DNS changes can take a while to appear.` };
+  }
+  if (!records.includes(`brix-verify=${d.verifyToken}`)) {
+    return { ok: false, message: `The TXT record at _brix-verify.${host} doesn't match. Expected brix-verify=${d.verifyToken}` };
+  }
+  await db.update(schema.domains).set({ verifiedAt: new Date() }).where(eq(schema.domains.host, host));
+  revalidatePath("/admin/settings");
+  return { ok: true, message: "Verified. HTTPS is set up automatically on the first visit." };
+}
+
 export async function removeDomain(host: string) {
   const { session, admin } = await requireAdmin("settings");
   if (!admin.superAdmin) return;
   const remaining = await db.select().from(schema.domains).where(eq(schema.domains.whitelabelId, session.whitelabel.id));
-  if (remaining.length <= 1) return; // never lock the reseller out of their only domain
+  const target = remaining.find((d) => d.host === host);
+  // Never lock the reseller out of their only working domain.
+  if (target?.verifiedAt && remaining.filter((d) => d.verifiedAt).length <= 1) return;
   await db
     .delete(schema.domains)
     .where(and(eq(schema.domains.host, host), eq(schema.domains.whitelabelId, session.whitelabel.id)));

@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { and, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { parseMetaMessagingWebhook } from "@/lib/channels/meta";
+import { parseCommentWebhook, parseMetaMessagingWebhook } from "@/lib/channels/meta";
 import { parseWhatsAppWebhook, type ParsedEvent } from "@/lib/channels/whatsapp";
 import { enqueue } from "@/lib/queue";
 
@@ -45,7 +45,7 @@ export async function POST(request: NextRequest) {
   if (body.object === "whatsapp_business_account") {
     parsed = parseWhatsAppWebhook(body).map((e) => ({ ...e, type: "whatsapp" as const }));
   } else if (body.object === "page" || body.object === "instagram") {
-    parsed = parseMetaMessagingWebhook(body).map((e) => ({ ...e, type: e.platform }));
+    parsed = [...parseMetaMessagingWebhook(body), ...parseCommentWebhook(body)].map((e) => ({ ...e, type: e.platform }));
   }
 
   if (parsed.length) {

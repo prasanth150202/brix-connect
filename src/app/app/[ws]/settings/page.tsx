@@ -85,7 +85,12 @@ export default async function SettingsPage({ params }: { params: Promise<{ ws: s
       </Card>
 
       <Card>
-        <h2 className="mb-4 font-semibold">API</h2>
+        <div className="mb-4 flex items-center justify-between">
+          <h2 className="font-semibold">API</h2>
+          <ButtonLink href={`/app/${wsId}/developers`} variant="secondary">
+            Webhooks &amp; API docs
+          </ButtonLink>
+        </div>
         <dl className="grid grid-cols-[10rem_1fr] gap-y-2 text-sm">
           <dt className="text-muted">Account ID</dt>
           <dd className="font-mono">{workspace.id}</dd>

@@ -83,8 +83,13 @@ export function Chat({ chatKey }: { chatKey: string }) {
     bottom.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages.length]);
 
-  async function send(body: { text: string } | { buttonId: string; title: string }) {
+  async function send(body: { text: string; ref?: string } | { buttonId: string; title: string }) {
     if (!token) return;
+    // An entry-point link (?ref=) applies to the visitor's first message only.
+    if ("text" in body && messages.length === 0) {
+      const ref = new URLSearchParams(window.location.search).get("ref");
+      if (ref) body = { ...body, ref };
+    }
     setSending(true);
     setError(null);
     const res = await fetch(`${api}/messages`, {

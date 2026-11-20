@@ -1,0 +1,19 @@
+import { and, eq, isNotNull } from "drizzle-orm";
+import type { NextRequest } from "next/server";
+import { db, schema } from "@/db";
+
+/**
+ * Caddy's on-demand TLS asks here before getting a certificate for a hostname.
+ * Only the platform's own host and verified reseller domains get certificates.
+ */
+export async function GET(request: NextRequest) {
+  const host = (request.nextUrl.searchParams.get("domain") ?? "").toLowerCase();
+  if (!host) return new Response("missing domain", { status: 400 });
+  const platformHost = process.env.PUBLIC_BASE_URL ? new URL(process.env.PUBLIC_BASE_URL).hostname : null;
+  if (host === platformHost) return new Response("ok");
+  const [d] = await db
+    .select({ host: schema.domains.host })
+    .from(schema.domains)
+    .where(and(eq(schema.domains.host, host), isNotNull(schema.domains.verifiedAt)));
+  return d ? new Response("ok") : new Response("unknown domain", { status: 404 });
+}

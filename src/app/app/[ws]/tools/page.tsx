@@ -23,10 +23,10 @@ export default async function ToolsPage({ params }: { params: Promise<{ ws: stri
     ...(session.whitelabel.templateStoreEnabled
       ? [{ title: "Template store", description: "Install ready-made flows, or share yours.", href: `${base}/templates` }]
       : []),
-    { title: "Comment & story automations", description: "Reply to Facebook and Instagram comments and story replies.", milestone: "Milestone 6" },
-    { title: "Entry-point links & QR codes", description: "Links and QR codes that open a chat and start a flow.", milestone: "Milestone 6" },
-    { title: "Appointment booking", description: "Let contacts book a time with you.", milestone: "Milestone 6" },
-    { title: "Webhooks", description: "Send events to other systems, or create contacts from them.", milestone: "Milestone 6" },
+    { title: "Comment & story automations", description: "Reply to Facebook and Instagram comments; start flows from story replies.", href: `${base}/comments` },
+    { title: "Entry points & QR codes", description: "Tracked links and QR codes that open a chat, tag the contact and start a flow.", href: `${base}/entry-points` },
+    { title: "Appointment booking", description: "Calendars with opening hours; contacts book through a personal link.", href: `${base}/calendars` },
+    { title: "Webhooks & API", description: "Send events to your systems, and manage contacts and messages from them.", href: `${base}/developers` },
   ];
 
   return (

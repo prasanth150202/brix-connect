@@ -32,7 +32,7 @@ export async function verifyInstagram(pageId: string, pageToken: string) {
 
 async function subscribePage(pageId: string, pageToken: string) {
   const r = await callJson(
-    graphUrl(`${encodeURIComponent(pageId)}/subscribed_apps?subscribed_fields=messages,messaging_postbacks`),
+    graphUrl(`${encodeURIComponent(pageId)}/subscribed_apps?subscribed_fields=messages,messaging_postbacks,messaging_referrals,feed`),
     { method: "POST", token: pageToken, body: {} },
   );
   return r.ok ? r : { ok: false as const, error: `Subscribing the Page to webhooks failed: ${r.error}` };
@@ -98,8 +98,12 @@ type MessagingEvent = {
     is_echo?: boolean;
     quick_reply?: { payload: string };
     attachments?: { type: string; payload?: { url?: string } }[];
+    reply_to?: { story?: { id?: string; url?: string } };
   };
-  postback?: { mid?: string; payload: string; title?: string };
+  postback?: { mid?: string; payload: string; title?: string; referral?: { ref?: string } };
+  /** Someone opened the chat from an m.me / ig.me link with ?ref= */
+  referral?: { ref?: string; source?: string; type?: string };
+  timestamp?: number;
 };
 
 /** Returns events plus which platform (object "page" = Messenger, "instagram" = Instagram). */
@@ -127,15 +131,78 @@ export function parseMetaMessagingWebhook(body: unknown): (ParsedEvent & { platf
         mid = ev.postback.mid ?? `pb:${sender}:${entry.time ?? Date.now()}:${ev.postback.payload}`;
         input = { kind: "button", buttonId: ev.postback.payload, title: ev.postback.title ?? ev.postback.payload };
       }
+      const ref = ev.referral?.ref ?? ev.postback?.referral?.ref;
+      if (!input && ref) {
+        // Opened from a link without typing anything yet.
+        mid = `ref:${sender}:${ev.timestamp ?? entry.time ?? Date.now()}`;
+        input = { kind: "text", text: "" };
+      }
       if (!input || !mid) continue;
+      const trigger = ev.message?.reply_to?.story
+        ? ("story_reply" as const)
+        : ev.message?.attachments?.some((a) => a.type === "story_mention")
+          ? ("story_mention" as const)
+          : undefined;
       out.push({
         platform,
         channelExternalId: entry.id,
         contactKeySuffix: sender,
         providerEventId: `msg:${mid}`,
-        event: { kind: "message", externalId: sender, providerMessageId: mid, input },
+        event: { kind: "message", externalId: sender, providerMessageId: mid, input, ...(ref ? { ref } : {}), ...(trigger ? { trigger } : {}) },
       });
     }
   }
   return out;
+}
+
+/* ---------------- Comments ---------------- */
+
+type FeedValue = { item?: string; verb?: string; comment_id?: string; post_id?: string; message?: string; from?: { id?: string; name?: string } };
+type IgCommentValue = { id?: string; text?: string; from?: { id?: string; username?: string }; media?: { id?: string } };
+
+/** New comments on a Facebook Page's posts or an Instagram account's media. */
+export function parseCommentWebhook(body: unknown): (ParsedEvent & { platform: Platform })[] {
+  const b = body as { object?: string; entry?: { id: string; changes?: { field?: string; value?: unknown }[] }[] };
+  const out: (ParsedEvent & { platform: Platform })[] = [];
+  for (const entry of b?.entry ?? []) {
+    for (const change of entry.changes ?? []) {
+      if (b.object === "page" && change.field === "feed") {
+        const v = change.value as FeedValue;
+        if (v.item !== "comment" || v.verb !== "add" || !v.comment_id || !v.from?.id || v.from.id === entry.id) continue;
+        out.push({
+          platform: "messenger",
+          channelExternalId: entry.id,
+          contactKeySuffix: v.from.id,
+          providerEventId: `comment:${v.comment_id}`,
+          event: { kind: "comment", platform: "messenger", commentId: v.comment_id, postId: v.post_id ?? "", text: v.message ?? "", fromId: v.from.id, fromName: v.from.name ?? "" },
+        });
+      }
+      if (b.object === "instagram" && change.field === "comments") {
+        const v = change.value as IgCommentValue;
+        if (!v.id || !v.from?.id || v.from.id === entry.id) continue;
+        out.push({
+          platform: "instagram",
+          channelExternalId: entry.id,
+          contactKeySuffix: v.from.id,
+          providerEventId: `comment:${v.id}`,
+          event: { kind: "comment", platform: "instagram", commentId: v.id, postId: v.media?.id ?? "", text: v.text ?? "", fromId: v.from.id, fromName: v.from.username ?? "" },
+        });
+      }
+    }
+  }
+  return out;
+}
+
+/** Public reply under the comment. */
+export function replyToComment(platform: Platform, commentId: string, pageToken: string, message: string) {
+  const edge = platform === "instagram" ? "replies" : "comments";
+  return callJson(graphUrl(`${encodeURIComponent(commentId)}/${edge}`), { token: pageToken, body: { message: truncate(message, 2000) } });
+}
+
+/** Private reply: one message to the commenter's inbox, which opens a conversation. */
+export function privateReply(pageId: string, pageToken: string, commentId: string, text: string) {
+  return callJson(graphUrl(`${encodeURIComponent(pageId)}/messages`), {
+    token: pageToken,
+    body: { recipient: { comment_id: commentId }, message: { text: truncate(text, 1000) } },
+  });
 }

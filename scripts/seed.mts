@@ -27,7 +27,7 @@ async function upsertWhitelabel(slug: string, name: string, colors: schema.Brand
   for (const [i, host] of hosts.entries()) {
     await db
       .insert(schema.domains)
-      .values({ host, whitelabelId: wl.id, isPrimary: i === 0 })
+      .values({ host, whitelabelId: wl.id, isPrimary: i === 0, verifiedAt: new Date() })
       .onConflictDoNothing();
   }
 

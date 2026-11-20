@@ -13,6 +13,19 @@ export type NormalizedEvent =
         | { kind: "media"; mediaType: "image" | "video" | "audio" | "file" | "sticker" | "location" | "other"; caption?: string; raw?: unknown };
       /** Telegram callback queries must be acknowledged. */
       callbackQueryId?: string;
+      /** Entry-point code from a link (m.me ?ref=, ig.me ?ref=, t.me ?start=). */
+      ref?: string;
+      /** Instagram: the message replies to, or mentions us in, a story. */
+      trigger?: "story_reply" | "story_mention";
+    }
+  | {
+      kind: "comment";
+      platform: "messenger" | "instagram";
+      commentId: string;
+      postId: string;
+      text: string;
+      fromId: string;
+      fromName: string;
     }
   | {
       kind: "status";

@@ -40,3 +40,7 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 !.env.example
+
+# production secrets & backups
+deploy/.env.production
+deploy/backups/

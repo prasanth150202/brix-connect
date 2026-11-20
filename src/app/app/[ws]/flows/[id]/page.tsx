@@ -17,7 +17,7 @@ export default async function FlowEditorPage({ params }: { params: Promise<{ ws:
     .where(and(eq(schema.flows.id, Number(id) || 0), eq(schema.flows.workspaceId, workspace.id), isNull(schema.flows.deletedAt)));
   if (!flow) notFound();
 
-  const [tags, fields, sequences, otherFlows, pipelines] = await Promise.all([
+  const [tags, fields, sequences, otherFlows, pipelines, calendars] = await Promise.all([
     db.select({ name: schema.tags.name }).from(schema.tags).where(eq(schema.tags.workspaceId, workspace.id)).orderBy(asc(schema.tags.name)),
     db
       .select({ name: schema.customFields.name })
@@ -38,6 +38,7 @@ export default async function FlowEditorPage({ params }: { params: Promise<{ ws:
       .select({ id: schema.pipelines.id, name: schema.pipelines.name, stages: schema.pipelines.stages })
       .from(schema.pipelines)
       .where(eq(schema.pipelines.workspaceId, workspace.id)),
+    db.select({ id: schema.calendars.id, name: schema.calendars.name }).from(schema.calendars).where(eq(schema.calendars.workspaceId, workspace.id)),
   ]);
 
   const parsed = flowGraphSchema.safeParse(flow.draft);
@@ -52,7 +53,7 @@ export default async function FlowEditorPage({ params }: { params: Promise<{ ws:
       initialGraph={parsed.success ? parsed.data : emptyFlowGraph()}
       tagSuggestions={tags.map((t) => t.name)}
       fieldSuggestions={fields.map((f) => f.name)}
-      refs={{ sequences, flows: otherFlows, pipelines }}
+      refs={{ sequences, flows: otherFlows, pipelines, calendars }}
     />
   );
 }

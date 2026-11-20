@@ -30,6 +30,10 @@ Open http://localhost:3000 and log in as `admin@brix.local` (or set `SEED_ADMIN_
 
 Multi-tenancy locally: http://demo.localhost:3000 is a second white-label ("Demo Reseller") with its own branding and users.
 
+## Deploying
+
+See **[DEPLOY.md](DEPLOY.md)** for the production setup (Docker Compose with Postgres, Caddy for HTTPS, backups).
+
 ## Scripts
 
 | Script | What it does |
@@ -83,6 +87,10 @@ Clients connect channels from **Channels** in each bot account. Credentials are 
 
 **Telegram** needs only a bot token from @BotFather. The app registers the webhook itself at `PUBLIC_BASE_URL`, which must be public https (use a tunnel such as `cloudflared tunnel --url http://localhost:3000` in development).
 
+## API & webhooks
+
+Each bot account has an API key (Settings → Developers). REST endpoints live under `/api/v1` (contacts, messages, flows); see the Developers page for the reference. Webhooks are signed with `X-Brix-Signature: t=<unix>,v1=<hex HMAC-SHA256 of "<t>.<body>">` using the endpoint's secret.
+
 ## Client billing
 
 Resellers sell plans to their clients from **Admin → Plans** and **Admin → Client Billing**:
@@ -103,4 +111,6 @@ Webhooks are acknowledged immediately and queued in `inbound_events`; a worker s
 - [ ] **M3b: WhatsApp extras.** Embedded Signup (one-click connect, needs Meta Tech Provider), message templates, 24-hour window handling, media download.
 - [x] **M4: Growth.** Scheduled jobs; Wait and AI-reply flow steps; AI Center (Claude / OpenAI / Gemini with the client's own key, auto-reply, test box); broadcasts (text, flow or WhatsApp template; tag audiences; scheduling; delivery/read report); WhatsApp template sync; drip sequences; account analytics dashboard.
 - [x] **M5: Business.** Plans with limits and feature switches, client billing through the reseller's own Razorpay account (subscriptions, webhooks, grace period, cancel), manual plan assignment, team members and roles, triggers & actions (with loop protection), pipelines (kanban), template store with admin approval.
-- [ ] **M6: Extras.** Comment/story automations, booking, questionnaires, e-commerce, webhooks, public API.
+- [x] **M6: Engagement & integrations.** Entry-point links and QR codes (all channels, click/conversion tracking), outgoing webhooks (signed, retried, private-network protected), public REST API, appointment booking (calendars, personal booking links, reminders), Facebook/Instagram comment automations and Instagram story triggers.
+- [x] **Production readiness.** Docker image (standalone build, migrations on start), Caddy with automatic HTTPS incl. on-demand certificates for verified reseller domains, DNS verification of custom domains, security headers, shared per-IP rate limits, startup config checks, health endpoint, structured error logs, hourly cleanup, daily backups, reseller onboarding script, load-tested. See [DEPLOY.md](DEPLOY.md).
+- [ ] **Next.** WhatsApp Embedded Signup, data import from Zingbot/Chatrace exports, questionnaires, e-commerce.
