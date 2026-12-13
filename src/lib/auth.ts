@@ -10,6 +10,8 @@ import { sendMail } from "./mail";
 
 const SESSION_COOKIE = "brix_session";
 const SESSION_DAYS = 30;
+/** Support access is short-lived: an impersonated session ends after this long. */
+const IMPERSONATION_HOURS = 4;
 const CODE_TTL_MINUTES = 10;
 const MAX_CODE_ATTEMPTS = 5;
 const MAX_CODES_PER_WINDOW = 5;
@@ -143,7 +145,9 @@ export async function verifyLoginCode(wl: Whitelabel, rawEmail: string, rawCode:
 
 export async function createSession(userId: number, impersonatorUserId?: number): Promise<void> {
   const token = randomBytes(32).toString("base64url");
-  const expiresAt = new Date(Date.now() + SESSION_DAYS * 86_400_000);
+  const expiresAt = new Date(
+    Date.now() + (impersonatorUserId ? IMPERSONATION_HOURS * 3_600_000 : SESSION_DAYS * 86_400_000),
+  );
   const h = await headers();
   await db.insert(schema.sessions).values({
     tokenHash: sha256(token),
@@ -194,6 +198,21 @@ export const getSession = cache(async (): Promise<Session | null> => {
     .limit(1);
   // A session only counts on the white-label that issued it.
   if (!row || row.user.whitelabelId !== wl.id || row.user.blocked) return null;
+
+  // An impersonated session is only as good as the admin behind it: if they were blocked or
+  // lost the users permission since, the session ends instead of running to its expiry.
+  if (row.session.impersonatorUserId) {
+    const [impersonator] = await db
+      .select({ blocked: schema.users.blocked, admin: schema.whitelabelAdmins })
+      .from(schema.users)
+      .innerJoin(
+        schema.whitelabelAdmins,
+        and(eq(schema.whitelabelAdmins.userId, schema.users.id), eq(schema.whitelabelAdmins.whitelabelId, wl.id)),
+      )
+      .where(eq(schema.users.id, row.session.impersonatorUserId))
+      .limit(1);
+    if (!impersonator || impersonator.blocked || !hasAdminPermission(impersonator.admin, "users")) return null;
+  }
 
   return { user: row.user, whitelabel: wl, impersonatorUserId: row.session.impersonatorUserId };
 });
