@@ -834,7 +834,10 @@ export type WebhookEvent =
   | "field.changed"
   | "conversation.handed_over"
   | "booking.created"
-  | "booking.cancelled";
+  | "booking.cancelled"
+  | "order.created"
+  | "order.paid"
+  | "order.updated";
 
 export const webhookEndpoints = pgTable("webhook_endpoints", {
   id: bigserial("id", { mode: "number" }).primaryKey(),
