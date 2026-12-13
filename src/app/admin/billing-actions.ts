@@ -6,6 +6,7 @@ import { z } from "zod";
 import { db, schema } from "@/db";
 import { requireAdmin } from "@/lib/auth";
 import { encrypt } from "@/lib/crypto";
+import { PLAN_FEATURES, type PlanFeatures } from "@/lib/billing/plan-features";
 import { verifyKeys } from "@/lib/billing/razorpay";
 
 export type FormState = { error?: string; saved?: boolean } | undefined;
@@ -24,10 +25,6 @@ const planSchema = z.object({
   contacts: limit,
   channels: limit,
   members: limit,
-  ai: z.boolean(),
-  broadcasts: z.boolean(),
-  sequences: z.boolean(),
-  automations: z.boolean(),
   isDefault: z.boolean(),
   isPublic: z.boolean(),
 });
@@ -37,15 +34,12 @@ export async function savePlan(planId: number | null, _: FormState, form: FormDa
   const wl = session.whitelabel.id;
   const parsed = planSchema.safeParse({
     ...Object.fromEntries(form.entries()),
-    ai: form.get("ai") === "on",
-    broadcasts: form.get("broadcasts") === "on",
-    sequences: form.get("sequences") === "on",
-    automations: form.get("automations") === "on",
     isDefault: form.get("isDefault") === "on",
     isPublic: form.get("isPublic") === "on",
   });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const d = parsed.data;
+  const features = Object.fromEntries(PLAN_FEATURES.map((f) => [f.id, form.get(f.id) === "on"])) as PlanFeatures;
   const priceAmount = Math.round(d.price * 100);
   if (priceAmount > 0 && priceAmount <= 100) return { error: "Paid plans must cost more than 1.00 (Razorpay's minimum)." };
 
@@ -56,7 +50,7 @@ export async function savePlan(planId: number | null, _: FormState, form: FormDa
     interval: d.interval,
     trialDays: d.trialDays,
     limits: { contacts: d.contacts, channels: d.channels, members: d.members },
-    features: { ai: d.ai, broadcasts: d.broadcasts, sequences: d.sequences, automations: d.automations },
+    features,
     isDefault: d.isDefault,
     isPublic: d.isPublic,
   };

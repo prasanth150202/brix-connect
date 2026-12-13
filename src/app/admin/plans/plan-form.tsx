@@ -3,6 +3,7 @@
 import { startTransition, useActionState } from "react";
 import { Button, Checkbox, Field, Input, Select } from "@/components/ui";
 import type { schema } from "@/db";
+import { ALL_FEATURES, PLAN_FEATURES } from "@/lib/billing/plan-features";
 import { savePlan } from "../billing-actions";
 
 type Plan = typeof schema.plans.$inferSelect;
@@ -10,7 +11,7 @@ type Plan = typeof schema.plans.$inferSelect;
 export function PlanForm({ plan }: { plan: Plan | null }) {
   const [state, action, pending] = useActionState(savePlan.bind(null, plan?.id ?? null), undefined);
   const l = plan?.limits;
-  const f = plan?.features ?? { ai: true, broadcasts: true, sequences: true, automations: true };
+  const f = plan?.features ?? ALL_FEATURES;
   return (
     <form
       onSubmit={(e) => {
@@ -61,10 +62,9 @@ export function PlanForm({ plan }: { plan: Plan | null }) {
         </Field>
       </div>
       <div className="grid gap-3 sm:grid-cols-4">
-        <Checkbox name="ai" defaultChecked={f.ai} label="AI replies" />
-        <Checkbox name="broadcasts" defaultChecked={f.broadcasts} label="Broadcasts" />
-        <Checkbox name="sequences" defaultChecked={f.sequences} label="Drip sequences" />
-        <Checkbox name="automations" defaultChecked={f.automations} label="Triggers & actions" />
+        {PLAN_FEATURES.map((feature) => (
+          <Checkbox key={feature.id} name={feature.id} defaultChecked={f[feature.id]} label={feature.label} />
+        ))}
       </div>
       <div className="flex flex-wrap gap-6">
         <Checkbox name="isDefault" defaultChecked={plan?.isDefault ?? false} label="Default for new accounts" />

@@ -158,7 +158,7 @@ export const sessions = pgTable("sessions", {
 
 /** null = unlimited */
 export type PlanLimits = { contacts: number | null; channels: number | null; members: number | null };
-export type PlanFeatures = { ai: boolean; broadcasts: boolean; sequences: boolean; automations: boolean };
+export type PlanFeatures = import("../lib/billing/plan-features").PlanFeatures;
 
 export const billingInterval = pgEnum("billing_interval", ["monthly", "yearly"]);
 
