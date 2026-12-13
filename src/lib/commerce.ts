@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { orderJson } from "@/lib/api-json";
 import { assertFeature } from "@/lib/billing/entitlements";
@@ -289,6 +289,37 @@ async function change(
   });
   if (changed) await announce(event, order);
   return order;
+}
+
+/** Orders of one bot account, oldest first, `limit` at a time (pass the last id as `after` for the next page). */
+export async function listOrders(
+  workspaceId: number,
+  f: { contactId?: number; status?: (typeof schema.orderStatus.enumValues)[number]; paid?: boolean; after?: number; limit?: number } = {},
+): Promise<{ orders: Order[]; nextAfter: number | null }> {
+  const limit = Math.min(100, Math.max(1, f.limit ?? 50));
+  const rows = await db
+    .select()
+    .from(schema.orders)
+    .where(
+      and(
+        eq(schema.orders.workspaceId, workspaceId),
+        gt(schema.orders.id, f.after ?? 0),
+        f.contactId ? eq(schema.orders.contactId, f.contactId) : undefined,
+        f.status ? eq(schema.orders.status, f.status) : undefined,
+        f.paid === undefined ? undefined : f.paid ? isNotNull(schema.orders.paidAt) : isNull(schema.orders.paidAt),
+      ),
+    )
+    .orderBy(asc(schema.orders.id))
+    .limit(limit + 1);
+  const page = rows.slice(0, limit);
+  const lines = page.length
+    ? await db.select().from(schema.orderItems).where(inArray(schema.orderItems.orderId, page.map((o) => o.id))).orderBy(asc(schema.orderItems.id))
+    : [];
+  const orders = page.map((o) => ({
+    ...o,
+    items: lines.filter((l) => l.orderId === o.id).map((l) => ({ productId: l.productId, name: l.name, unitPriceMinor: l.unitPriceMinor, quantity: l.quantity })),
+  }));
+  return { orders, nextAfter: rows.length > limit ? page.at(-1)!.id : null };
 }
 
 export async function getOrder(workspaceId: number, orderId: number): Promise<Order> {

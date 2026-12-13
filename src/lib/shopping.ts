@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, gt, isNull, or } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, or } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { LimitError } from "@/lib/billing/entitlements";
 import { addToCart, checkout, clearCart, CommerceError, getCart, type Cart } from "@/lib/commerce";
@@ -80,23 +80,29 @@ export async function handleShoppingButton(s: Shopper, buttonId: string): Promis
   return true;
 }
 
+/** Products a customer can buy right now (on sale, not deleted, in stock), at most ten. */
+export async function sellableProducts(workspaceId: number, f: { categoryId?: number | null; productIds?: number[] } = {}) {
+  return db
+    .select()
+    .from(schema.products)
+    .where(
+      and(
+        eq(schema.products.workspaceId, workspaceId),
+        eq(schema.products.active, true),
+        isNull(schema.products.deletedAt),
+        or(isNull(schema.products.stock), gt(schema.products.stock, 0)),
+        f.categoryId ? eq(schema.products.categoryId, f.categoryId) : undefined,
+        f.productIds ? inArray(schema.products.id, f.productIds) : undefined,
+      ),
+    )
+    .orderBy(asc(schema.products.id))
+    .limit(MAX_CARDS);
+}
+
 /** Send an intro and a card for each product that can be bought right now (up to ten). */
-export async function showProducts(s: Shopper, opts: { text: string; categoryId: number | null }) {
+export async function showProducts(s: Shopper, opts: { text: string; categoryId?: number | null; productIds?: number[] }) {
   await guarded(s, async () => {
-    const products = await db
-      .select()
-      .from(schema.products)
-      .where(
-        and(
-          eq(schema.products.workspaceId, s.workspace.id),
-          eq(schema.products.active, true),
-          isNull(schema.products.deletedAt),
-          or(isNull(schema.products.stock), gt(schema.products.stock, 0)),
-          opts.categoryId ? eq(schema.products.categoryId, opts.categoryId) : undefined,
-        ),
-      )
-      .orderBy(asc(schema.products.id))
-      .limit(MAX_CARDS);
+    const products = await sellableProducts(s.workspace.id, opts);
     if (products.length === 0) {
       await say(s, { type: "text", text: "There's nothing on sale right now. Please check back soon." });
       return;
