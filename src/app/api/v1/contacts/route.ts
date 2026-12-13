@@ -3,9 +3,7 @@ import { and, asc, eq, gt, ilike, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { apiAuth, apiError, readJson } from "@/lib/api";
-import { emit } from "@/lib/automations";
-import { assertWithinLimit, LimitError } from "@/lib/billing/entitlements";
-import { addTag, tagNames, writeField } from "@/lib/contacts";
+import { ContactError, saveContact, tagNames } from "@/lib/contacts";
 import { startFlowById } from "@/lib/engine";
 import { conversationFor } from "@/lib/messages";
 import { contactJson } from "@/lib/webhooks";
@@ -76,43 +74,14 @@ export async function POST(request: NextRequest) {
   if (!externalId || (d.channel === "whatsapp" && !/^\d{7,15}$/.test(externalId)))
     return apiError(400, "WhatsApp contacts need a phone number in international format, e.g. +919876543210");
 
-  const [channel] = await db
-    .select()
-    .from(schema.channels)
-    .where(and(eq(schema.channels.workspaceId, ws.id), eq(schema.channels.type, d.channel), eq(schema.channels.active, true)));
-  if (!channel) return apiError(422, `This bot account has no connected ${d.channel} channel`);
-
-  let [contact] = await db
-    .select()
-    .from(schema.contacts)
-    .where(and(eq(schema.contacts.workspaceId, ws.id), eq(schema.contacts.channelType, d.channel), eq(schema.contacts.externalId, externalId)));
-  const created = !contact;
-  if (!contact) {
-    try {
-      await assertWithinLimit(ws, "contacts");
-    } catch (e) {
-      if (e instanceof LimitError) return apiError(403, e.message);
-      throw e;
-    }
-    [contact] = await db
-      .insert(schema.contacts)
-      .values({
-        workspaceId: ws.id,
-        channelId: channel.id,
-        channelType: d.channel,
-        externalId,
-        name: d.name ?? "",
-        phone: d.channel === "whatsapp" ? `+${externalId}` : (d.phone ?? null),
-        email: d.email ?? null,
-      })
-      .returning();
-    await emit(ws.id, "contact_created", contact.id);
-  } else {
-    if (d.name !== undefined) contact = await writeField(contact, "name", d.name);
-    if (d.email !== undefined) contact = await writeField(contact, "email", d.email);
+  let saved;
+  try {
+    saved = await saveContact(ws, { channel: d.channel, externalId, name: d.name, email: d.email, phone: d.phone, fields: d.fields, tags: d.tags });
+  } catch (e) {
+    if (e instanceof ContactError) return apiError(e.code === "limit" ? 403 : 422, e.message);
+    throw e;
   }
-  for (const [k, v] of Object.entries(d.fields ?? {})) contact = await writeField(contact, k, v === null ? null : String(v));
-  for (const t of d.tags ?? []) await addTag(contact, t);
+  const { contact, created } = saved;
 
   let flowStarted: boolean | undefined;
   if (d.flow_id) {

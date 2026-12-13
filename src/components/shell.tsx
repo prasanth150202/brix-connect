@@ -5,6 +5,7 @@ import type { Session } from "@/lib/auth";
 import { stopImpersonating } from "@/app/session-actions";
 import { MobileNav } from "./mobile-nav";
 import { SideNav } from "./side-nav";
+import { SidebarToggle } from "./sidebar-toggle";
 import { ThemeSwitcher } from "./theme-switcher";
 
 /** Sidebar + top bar used by both the client app and the reseller admin panel. */
@@ -31,9 +32,9 @@ export function Shell({
     </span>
   );
   const brand = (
-    <Link href="/app" className="flex min-w-0 items-center gap-2.5 rounded-xl p-1 focus-visible:outline-2 focus-visible:outline-accent">
+    <Link href="/app" title={session.whitelabel.name} className="flex min-w-0 items-center gap-2.5 rounded-xl p-1 focus-visible:outline-2 focus-visible:outline-accent">
       {mark}
-      <span className="truncate font-display text-lg font-semibold tracking-tight">{session.whitelabel.name}</span>
+      <span className="sb-label truncate font-display text-lg font-semibold tracking-tight">{session.whitelabel.name}</span>
     </Link>
   );
   return (
@@ -44,22 +45,25 @@ export function Shell({
       >
         Skip to content
       </a>
-      <aside className="sticky top-3 m-3 mr-0 hidden ring-1 ring-white/10 h-[calc(100vh-1.5rem)] w-60 shrink-0 flex-col overflow-hidden rounded-3xl bg-ink p-4 text-white shadow-[0_24px_48px_-24px_rgb(10_8_30/0.6)] md:flex">
+      <aside className="app-sidebar sticky top-3 m-3 mr-0 hidden ring-1 ring-white/10 h-[calc(100vh-1.5rem)] w-60 shrink-0 flex-col overflow-hidden rounded-3xl bg-ink p-4 text-white shadow-[0_24px_48px_-24px_rgb(10_8_30/0.6)] md:flex">
         <span aria-hidden="true" className="pointer-events-none absolute -left-16 -top-16 size-56 rounded-full bg-accent/25 blur-3xl" />
-        <div className="relative mb-5">{brand}</div>
+        <div className="sb-head relative mb-5 flex items-center justify-between gap-1">
+          {brand}
+          <SidebarToggle />
+        </div>
         <div className="relative flex-1 overflow-y-auto">
           {sidebarTop}
           <SideNav items={nav} />
         </div>
         <div className="relative mt-3 border-t border-white/10 pt-3">
-          <ThemeSwitcher className="mb-3 px-1" />
+          <ThemeSwitcher className="sb-theme mb-3 px-1" />
         </div>
         <div className="relative flex items-center gap-2 text-xs text-white/60">
-          <span className="grid size-7 shrink-0 place-items-center rounded-full bg-white/10 font-medium text-white">
+          <span title={session.user.name || session.user.email} className="grid size-7 shrink-0 place-items-center rounded-full bg-white/10 font-medium text-white">
             {(session.user.name || session.user.email).slice(0, 1).toUpperCase()}
           </span>
-          <span className="min-w-0 flex-1 truncate">{session.user.name || session.user.email}</span>
-          <form action="/logout" method="post">
+          <span className="sb-label min-w-0 flex-1 truncate">{session.user.name || session.user.email}</span>
+          <form action="/logout" method="post" className="sb-label">
             <button className="rounded-full px-2 py-1 hover:bg-white/10 hover:text-white">Log out</button>
           </form>
         </div>

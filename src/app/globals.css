@@ -207,18 +207,27 @@ h3 {
 }
 
 /* React Flow ships light-only chrome; map it onto the theme tokens. */
-.react-flow__minimap {
-  background-color: var(--surface) !important;
-  border: 1px solid var(--border);
-  border-radius: 0.75rem;
-  overflow: hidden;
+.react-flow {
+  background: var(--background);
 }
-.react-flow__minimap-mask {
-  fill: color-mix(in oklab, var(--background) 72%, transparent);
+.react-flow__edge-path {
+  stroke: var(--gray-400);
+  stroke-width: 2;
 }
-.react-flow__minimap-node {
-  fill: var(--gray-300);
-  stroke: none;
+.react-flow__edge.selected .react-flow__edge-path,
+.react-flow__edge:hover .react-flow__edge-path {
+  stroke: var(--brand-accent);
+}
+.react-flow__connection-path {
+  stroke: var(--brand-accent);
+  stroke-width: 2;
+}
+.react-flow__handle {
+  transition: transform 0.12s ease;
+}
+.react-flow__handle:hover {
+  transform: scale(1.4);
+  background: var(--brand-accent) !important;
 }
 .react-flow__controls {
   border-radius: 0.75rem;
@@ -236,4 +245,35 @@ h3 {
 }
 .react-flow__controls-button svg {
   fill: currentColor;
+}
+
+/* Collapsed desktop sidebar: an icon rail. Scoped to .app-sidebar so the mobile drawer is unaffected. */
+.app-sidebar {
+  transition: width 0.18s ease;
+}
+html[data-sidebar="collapsed"] .app-sidebar {
+  width: 4.75rem;
+  padding-inline: 0.75rem;
+}
+html[data-sidebar="collapsed"] .app-sidebar .sb-label {
+  display: none;
+}
+html[data-sidebar="collapsed"] .app-sidebar .sb-head {
+  flex-direction: column;
+  gap: 0.5rem;
+}
+html[data-sidebar="collapsed"] .app-sidebar nav a {
+  justify-content: center;
+  padding-inline: 0;
+}
+html[data-sidebar="collapsed"] .app-sidebar nav a[aria-current="page"]::before {
+  left: -0.75rem;
+}
+html[data-sidebar="collapsed"] .app-sidebar .sb-account {
+  justify-content: center;
+  padding-inline: 0;
+}
+html[data-sidebar="collapsed"] .app-sidebar .sb-theme {
+  flex-direction: column;
+  align-items: center;
 }

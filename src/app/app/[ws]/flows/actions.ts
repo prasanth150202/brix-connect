@@ -47,6 +47,21 @@ export async function duplicateFlow(wsId: string, flowId: number) {
   revalidatePath(`/app/${workspace.id}/flows`);
 }
 
+/** Saves the editor's current graph as a new flow (unpublished) and opens it. */
+export async function saveAsCopy(wsId: string, flowId: number, graph: unknown): Promise<Result> {
+  const { workspace } = await editable(wsId);
+  const parsed = flowGraphSchema.safeParse(graph);
+  if (!parsed.success) return { ok: false, error: `Flow is invalid: ${parsed.error.issues[0].message}` };
+  const flow = await ownFlow(workspace.id, flowId);
+  if (!flow) return { ok: false, error: "Flow not found." };
+  const [copy] = await db
+    .insert(schema.flows)
+    .values({ workspaceId: workspace.id, name: `${flow.name} (copy)`.slice(0, 80), draft: cleanEdges(parsed.data) })
+    .returning();
+  revalidatePath(`/app/${workspace.id}/flows`);
+  redirect(`/app/${workspace.id}/flows/${copy.id}`);
+}
+
 export async function deleteFlow(wsId: string, flowId: number) {
   const { workspace } = await editable(wsId);
   await db
