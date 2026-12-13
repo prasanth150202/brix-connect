@@ -57,37 +57,7 @@
   --teal-50: #f0fdfa;
 }
 
-/* Option A: Midnight. Cool blue-black with glassy, glowing cards. */
-html[data-theme="midnight"] {
-  --background: #0a0f1f;
-  --surface: #121a30;
-  --foreground: #e8ecf8;
-  --muted: #8f9ab8;
-  --border: #243053;
-  --ink: color-mix(in oklab, var(--brand-primary) 20%, #04060e);
-  --field: rgb(255 255 255 / 0.05);
-  --brand-ui: color-mix(in oklab, var(--brand-primary) 66%, white);
-  --link-ui: color-mix(in oklab, var(--brand-link) 55%, white);
-  --edge: rgb(255 255 255 / 0.07);
-  --drop-1: rgb(0 0 0 / 0.35);
-  --drop-2: rgb(2 6 23 / 0.7);
-  --glow-a: 22%;
-  --glow-b: 18%;
-  color-scheme: dark;
-
-  --gray-50: #182240;
-  --gray-100: #1d2848;
-  --gray-200: #263256;
-  --gray-300: #35426d;
-  --gray-400: #5f6c96;
-  --gray-500: #8f9ab8;
-  --gray-600: #aab3cd;
-  --gray-700: #c5cce0;
-  --gray-800: #dde2f0;
-  --gray-900: #eef1fa;
-}
-
-/* Option B: Graphite. Neutral near-black, flat and sharp, no colour cast. */
+/* Graphite: neutral near-black, flat and sharp, no colour cast. */
 html[data-theme="graphite"] {
   --background: #0b0b0c;
   --surface: #151517;
@@ -117,7 +87,6 @@ html[data-theme="graphite"] {
   --gray-900: #f1f1f3;
 }
 
-html[data-theme="midnight"],
 html[data-theme="graphite"] {
   --red-50: rgb(239 68 68 / 0.13);
   --red-100: rgb(239 68 68 / 0.2);

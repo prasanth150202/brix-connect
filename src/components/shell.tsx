@@ -79,7 +79,7 @@ export function Shell({
             <Link href="/app" className="flex min-w-0 items-center gap-2 font-display font-semibold">
               {logo ? (
                 // eslint-disable-next-line @next/next/no-img-element -- arbitrary reseller-hosted logo
-                <img src={logo} alt="" className="size-7 rounded-lg object-contain" />
+                <img src={logo} alt="" className="size-7 rounded-lg bg-white/90 object-contain p-0.5" />
               ) : (
                 <span className="grid size-7 place-items-center rounded-lg bg-brand text-xs text-white">{session.whitelabel.name.slice(0, 1)}</span>
               )}

@@ -4,7 +4,6 @@ import { useSyncExternalStore } from "react";
 
 const THEMES = [
   { id: "light", label: "Light", swatch: "linear-gradient(135deg,#fffdf9 50%,#f3efe7 50%)" },
-  { id: "midnight", label: "Midnight", swatch: "linear-gradient(135deg,#121a30 50%,#0a0f1f 50%)" },
   { id: "graphite", label: "Graphite", swatch: "linear-gradient(135deg,#151517 50%,#0b0b0c 50%)" },
 ] as const;
 
