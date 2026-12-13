@@ -300,7 +300,7 @@ function StageEditor(props: { wsId: string; pipelineId: number; name: string; st
               else props.onDone();
             })
           }
-          className="rounded-md bg-brand px-3 py-1.5 font-medium text-white disabled:opacity-50"
+          className="btn-shine rounded-full bg-brand px-3 py-1.5 font-medium text-white disabled:opacity-50"
         >
           {pending ? "Saving…" : "Save stages"}
         </button>

@@ -111,7 +111,7 @@ export function Inbox(props: {
   const current = detail && detail.conversation.id === selected ? detail : null;
 
   return (
-    <div className="-m-4 flex h-[calc(100dvh-3.5rem)] sm:-m-6 lg:-m-8">
+    <div className="card-shadow flex h-[calc(100dvh-5.5rem)] overflow-hidden rounded-2xl border border-border sm:h-[calc(100dvh-6.5rem)] lg:h-[calc(100dvh-7.5rem)]">
       {/* Conversation list */}
       <section className={`${mobileThread ? "hidden md:flex" : "flex"} w-full shrink-0 flex-col border-r border-border bg-surface md:w-72 xl:w-80`}>
         <div className="flex gap-1 overflow-x-auto border-b border-border p-2">
@@ -123,7 +123,7 @@ export function Inbox(props: {
                 void loadList(f.id);
               }}
               aria-pressed={filter === f.id}
-              className={`whitespace-nowrap rounded-md px-2.5 py-1.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-brand ${filter === f.id ? "bg-brand text-white" : "text-muted hover:bg-gray-100"}`}
+              className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-brand ${filter === f.id ? "bg-brand text-white" : "text-muted hover:bg-gray-100"}`}
             >
               {f.label}
             </button>
@@ -369,7 +369,7 @@ function Thread(props: {
             placeholder={human ? "Reply…  (Enter to send, Shift+Enter for a new line)" : "Reply to take over from the bot…"}
             className="min-h-[2.75rem] flex-1 resize-none rounded-md border border-border px-3 py-2 text-sm outline-none focus:border-brand"
           />
-          <button disabled={props.pending || !text.trim()} className="rounded-md bg-brand px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
+          <button disabled={props.pending || !text.trim()} className="btn-shine rounded-full bg-brand px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
             Send
           </button>
         </form>

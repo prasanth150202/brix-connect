@@ -22,10 +22,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       session={session}
       nav={nav}
       sidebarTop={
-        <p className="mb-3 px-3 text-xs font-semibold uppercase tracking-wide text-muted">Admin panel</p>
+        <p className="mb-3 px-3.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">Admin panel</p>
       }
       topRight={
-        <Link href="/app" className="text-link hover:underline">
+        <Link href="/app" className="rounded-full bg-surface px-3.5 py-1.5 font-medium ring-1 ring-border hover:ring-gray-300">
           Back to app
         </Link>
       }

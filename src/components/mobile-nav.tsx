@@ -42,7 +42,7 @@ export function MobileNav({ items, top }: { items: { href: string; label: string
         aria-expanded={open}
         aria-controls="mobile-nav-drawer"
         onClick={() => setOpen(true)}
-        className="-ml-2 mr-1 grid size-10 place-items-center rounded-md text-foreground hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        className="-ml-2 mr-1 grid size-10 place-items-center rounded-full text-foreground hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
       >
         <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
           <path d="M4 6h16M4 12h16M4 18h16" />
@@ -50,13 +50,13 @@ export function MobileNav({ items, top }: { items: { href: string; label: string
       </button>
       {open ? (
         <div className="fixed inset-0 z-40">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} aria-hidden="true" />
+          <div className="absolute inset-0 bg-ink/50 backdrop-blur-sm" onClick={() => setOpen(false)} aria-hidden="true" />
           <aside
             id="mobile-nav-drawer"
             role="dialog"
             aria-modal="true"
             aria-label="Menu"
-            className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col overflow-y-auto border-r border-border bg-surface p-3 shadow-xl"
+            className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col overflow-y-auto rounded-r-3xl bg-ink p-4 text-white shadow-2xl"
           >
             <button
               type="button"
@@ -66,7 +66,7 @@ export function MobileNav({ items, top }: { items: { href: string; label: string
                 setOpen(false);
                 button.current?.focus();
               }}
-              className="mb-2 ml-auto grid size-10 place-items-center rounded-md text-muted hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+              className="mb-2 ml-auto grid size-10 place-items-center rounded-full text-white/70 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             >
               <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
                 <path d="M6 6l12 12M18 6L6 18" />

@@ -5,11 +5,13 @@
   --brand-primary: #1e3a8a;
   --brand-accent: #f97316;
   --brand-link: #2563eb;
-  --background: #f7f8fa;
-  --surface: #ffffff;
-  --foreground: #111827;
-  --muted: #6b7280;
-  --border: #e5e7eb;
+  --background: #f3efe7;
+  --surface: #fffdf9;
+  --foreground: #1c1b18;
+  --muted: #7a766c;
+  --border: #e6dfd2;
+  /* Sidebar ink: the brand colour pulled deep toward black so any white-label stays on-brand. */
+  --ink: color-mix(in oklab, var(--brand-primary) 42%, #0b0a10);
 }
 
 @theme inline {
@@ -21,11 +23,60 @@
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
   --color-border: var(--border);
+  --color-ink: var(--ink);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-bricolage);
+}
+
+/* Warm neutrals replace Tailwind's cool grays everywhere gray-* is used. */
+@theme {
+  --color-gray-50: #faf7f0;
+  --color-gray-100: #f2ede2;
+  --color-gray-200: #e6dfd2;
+  --color-gray-300: #d5ccba;
+  --color-gray-400: #aaa293;
+  --color-gray-500: #7a766c;
+  --color-gray-600: #5e5a50;
+  --color-gray-700: #44403a;
+  --color-gray-800: #2c2924;
+  --color-gray-900: #1c1b18;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.25rem;
+  --radius-2xl: 1.75rem;
+}
+
+@utility card-shadow {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    0 1px 2px rgb(60 40 10 / 0.05),
+    0 12px 28px -16px rgb(60 40 10 / 0.18);
+}
+
+@utility btn-shine {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.22),
+    0 1px 2px rgb(0 0 0 / 0.25),
+    0 8px 18px -8px color-mix(in oklab, var(--brand-primary) 70%, transparent);
 }
 
 body {
-  background: var(--background);
   color: var(--foreground);
+  background:
+    radial-gradient(52rem 34rem at 100% -8%, color-mix(in oklab, var(--brand-accent) 13%, transparent), transparent 62%),
+    radial-gradient(46rem 34rem at -10% 108%, color-mix(in oklab, var(--brand-primary) 9%, transparent), transparent 62%),
+    var(--background);
+  background-attachment: fixed;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display), var(--font-geist-sans), sans-serif;
+  letter-spacing: -0.02em;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--brand-accent) 35%, transparent);
 }

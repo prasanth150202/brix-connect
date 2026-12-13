@@ -170,7 +170,7 @@ function Editor(props: Props) {
   const selected = graph.nodes.find((n) => n.id === selectedId) ?? null;
 
   return (
-    <div className="-m-6 flex h-[calc(100vh-3.5rem)] flex-col lg:-m-8">
+    <div className="card-shadow flex h-[calc(100dvh-5.5rem)] flex-col overflow-hidden rounded-2xl border border-border sm:h-[calc(100dvh-6.5rem)] lg:h-[calc(100dvh-7.5rem)]">
       {/* Top bar */}
       <div className="flex flex-wrap items-center gap-3 border-b border-border bg-surface px-4 py-2">
         <Link href={`/app/${props.wsId}/flows`} className="text-sm text-muted hover:text-foreground">
@@ -207,7 +207,7 @@ function Editor(props: Props) {
               >
                 Save draft
               </button>
-              <button onClick={() => save(true)} disabled={pending} className="rounded-md bg-brand px-4 py-1.5 text-sm font-medium text-white disabled:opacity-50">
+              <button onClick={() => save(true)} disabled={pending} className="btn-shine rounded-full bg-brand px-4 py-1.5 text-sm font-medium text-white disabled:opacity-50">
                 Publish
               </button>
             </>

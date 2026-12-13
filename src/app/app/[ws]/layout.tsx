@@ -36,14 +36,14 @@ export default async function WorkspaceLayout({
       session={session}
       nav={nav}
       sidebarTop={
-        <Link href="/app" className="mb-3 block rounded-md border border-border px-3 py-2 hover:border-brand">
-          <span className="block truncate text-sm font-medium">{workspace.name}</span>
-          <span className="text-xs text-muted">Switch account</span>
+        <Link href="/app" className="mb-4 block rounded-2xl bg-white/8 px-3.5 py-2.5 ring-1 ring-white/10 transition hover:bg-white/12">
+          <span className="block truncate text-sm font-medium text-white">{workspace.name}</span>
+          <span className="text-xs text-white/50">Switch account ⇄</span>
         </Link>
       }
     >
       {!ent.ok && workspace.active ? (
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-md bg-red-50 px-4 py-3 text-sm text-red-800">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-800 ring-1 ring-red-200">
           <span>
             <strong>The bot is paused.</strong> {ent.reason} Messages still arrive in the inbox.
           </span>
@@ -53,7 +53,7 @@ export default async function WorkspaceLayout({
         </div>
       ) : null}
       {!workspace.active ? (
-        <div className="mb-6 rounded-md bg-red-50 px-4 py-3 text-sm text-red-800">
+        <div className="mb-6 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-800 ring-1 ring-red-200">
           This account is deactivated. The bot won&apos;t reply to anyone until an administrator reactivates it.
         </div>
       ) : workspace.devMode ? (
