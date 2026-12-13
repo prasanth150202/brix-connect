@@ -5,7 +5,7 @@ import { publicBaseUrl } from "@/lib/env";
 
 /**
  * Caddy's on-demand TLS asks here before getting a certificate for a hostname.
- * Only the platform's own host and verified reseller domains get certificates.
+ * Only the platform's own host and verified domains of active white-labels get certificates.
  */
 export async function GET(request: NextRequest) {
   const host = (request.nextUrl.searchParams.get("domain") ?? "").toLowerCase();
@@ -15,6 +15,7 @@ export async function GET(request: NextRequest) {
   const [d] = await db
     .select({ host: schema.domains.host })
     .from(schema.domains)
-    .where(and(eq(schema.domains.host, host), isNotNull(schema.domains.verifiedAt)));
+    .innerJoin(schema.whitelabels, eq(schema.domains.whitelabelId, schema.whitelabels.id))
+    .where(and(eq(schema.domains.host, host), isNotNull(schema.domains.verifiedAt), eq(schema.whitelabels.active, true)));
   return d ? new Response("ok") : new Response("unknown domain", { status: 404 });
 }
