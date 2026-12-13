@@ -46,6 +46,10 @@ export function Inbox(props: {
   const [filter, setFilter] = useState<InboxFilter>("open");
   const [list, setList] = useState(props.initialConversations);
   const [selected, setSelected] = useState<number | null>(props.initialSelected ?? props.initialConversations[0]?.id ?? null);
+  // Below md only one pane fits: the list, or the open conversation.
+  const [mobileThread, setMobileThread] = useState(props.initialSelected != null);
+  // Below xl the contact details open as an overlay instead of a fixed column.
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [detail, setDetail] = useState<ConversationDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -107,9 +111,9 @@ export function Inbox(props: {
   const current = detail && detail.conversation.id === selected ? detail : null;
 
   return (
-    <div className="-m-6 flex h-[calc(100vh-3.5rem)] lg:-m-8">
+    <div className="-m-4 flex h-[calc(100dvh-3.5rem)] sm:-m-6 lg:-m-8">
       {/* Conversation list */}
-      <section className="flex w-80 shrink-0 flex-col border-r border-border bg-surface">
+      <section className={`${mobileThread ? "hidden md:flex" : "flex"} w-full shrink-0 flex-col border-r border-border bg-surface md:w-72 xl:w-80`}>
         <div className="flex gap-1 overflow-x-auto border-b border-border p-2">
           {FILTERS.map((f) => (
             <button
@@ -118,7 +122,8 @@ export function Inbox(props: {
                 setFilter(f.id);
                 void loadList(f.id);
               }}
-              className={`whitespace-nowrap rounded-md px-2.5 py-1.5 text-xs font-medium ${filter === f.id ? "bg-brand text-white" : "text-muted hover:bg-gray-100"}`}
+              aria-pressed={filter === f.id}
+              className={`whitespace-nowrap rounded-md px-2.5 py-1.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-brand ${filter === f.id ? "bg-brand text-white" : "text-muted hover:bg-gray-100"}`}
             >
               {f.label}
             </button>
@@ -128,7 +133,10 @@ export function Inbox(props: {
           {list.map((c) => (
             <li key={c.id}>
               <button
-                onClick={() => setSelected(c.id)}
+                onClick={() => {
+                  setSelected(c.id);
+                  setMobileThread(true);
+                }}
                 className={`w-full border-b border-border px-4 py-3 text-left hover:bg-gray-50 ${selected === c.id ? "bg-brand/5" : ""}`}
               >
                 <div className="flex items-center justify-between gap-2">
@@ -153,7 +161,7 @@ export function Inbox(props: {
       </section>
 
       {/* Thread */}
-      <section className="flex min-w-0 flex-1 flex-col bg-background">
+      <section className={`${mobileThread ? "flex" : "hidden md:flex"} min-w-0 flex-1 flex-col bg-background`}>
         {current ? (
           <Thread
             key={current.conversation.id}
@@ -164,6 +172,8 @@ export function Inbox(props: {
             pending={pending}
             error={error}
             currentUserId={props.currentUserId}
+            onBack={() => setMobileThread(false)}
+            onDetails={() => setDetailsOpen(true)}
             onReply={(text) => act(() => sendReply(wsId, current.conversation.id, text))}
             onMode={(m) => act(() => setMode(wsId, current.conversation.id, m))}
             onStatus={(s) => act(() => setStatus(wsId, current.conversation.id, s))}
@@ -181,6 +191,8 @@ export function Inbox(props: {
       {current ? (
         <ContactPanel
           detail={current}
+          open={detailsOpen}
+          onClose={() => setDetailsOpen(false)}
           readOnly={props.readOnly}
           onAddTag={(t) => act(() => addContactTag(wsId, current.conversation.id, t))}
           onRemoveTag={(t) => act(() => removeContactTag(wsId, current.conversation.id, t))}
@@ -199,6 +211,8 @@ function Thread(props: {
   pending: boolean;
   error: string | null;
   currentUserId: number;
+  onBack: () => void;
+  onDetails: () => void;
   onReply: (text: string) => void;
   onMode: (m: "bot" | "human") => void;
   onStatus: (s: "open" | "archived") => void;
@@ -216,12 +230,29 @@ function Thread(props: {
   return (
     <>
       <header className="flex flex-wrap items-center gap-2 border-b border-border bg-surface px-4 py-2.5">
+        <button
+          type="button"
+          onClick={props.onBack}
+          aria-label="Back to conversations"
+          className="-ml-2 grid size-9 place-items-center rounded-md text-foreground hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-brand md:hidden"
+        >
+          <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M15 6l-6 6 6 6" />
+          </svg>
+        </button>
         <div className="mr-auto min-w-0">
           <p className="truncate font-medium">{d.contact.name || "Unknown"}</p>
           <p className="text-xs text-muted">
             {d.contact.channel} · {human ? "Human is handling this chat" : "Bot is handling this chat"}
           </p>
         </div>
+        <button
+          type="button"
+          onClick={props.onDetails}
+          className="rounded-md border border-border bg-surface px-2.5 py-1.5 text-sm hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-brand xl:hidden"
+        >
+          Details
+        </button>
         {!props.readOnly ? (
           <>
             <select
@@ -268,7 +299,7 @@ function Thread(props: {
         ) : null}
       </header>
 
-      <div className="flex-1 space-y-2 overflow-y-auto px-6 py-4">
+      <div className="flex-1 space-y-2 overflow-y-auto px-4 py-4 sm:px-6">
         {d.messages.map((m) => {
           if (m.senderType === "system") {
             return (
@@ -349,6 +380,8 @@ function Thread(props: {
 
 function ContactPanel(props: {
   detail: ConversationDetail;
+  open: boolean;
+  onClose: () => void;
   readOnly: boolean;
   onAddTag: (t: string) => void;
   onRemoveTag: (t: string) => void;
@@ -361,7 +394,20 @@ function ContactPanel(props: {
   const fields = Object.entries(c.fields);
 
   return (
-    <aside className="w-72 shrink-0 overflow-y-auto border-l border-border bg-surface p-4 text-sm">
+    <aside
+      aria-label="Contact details"
+      className={`${props.open ? "fixed inset-y-0 right-0 z-30 block w-80 max-w-[90vw] shadow-xl" : "hidden"} shrink-0 overflow-y-auto border-l border-border bg-surface p-4 text-sm xl:static xl:z-auto xl:block xl:w-72 xl:max-w-none xl:shadow-none`}
+    >
+      <button
+        type="button"
+        onClick={props.onClose}
+        aria-label="Close details"
+        className="mb-2 ml-auto grid size-9 place-items-center rounded-md text-muted hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-brand xl:hidden"
+      >
+        <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
       <div className="mb-4">
         <div className="mb-2 grid size-12 place-items-center rounded-full bg-brand/10 text-lg font-semibold text-brand">
           {(c.name || "?").slice(0, 1).toUpperCase()}

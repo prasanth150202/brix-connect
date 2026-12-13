@@ -13,8 +13,9 @@ export function SideNav({ items }: { items: { href: string; label: string; exact
           <Link
             key={i.href}
             href={i.href}
+            aria-current={on ? "page" : undefined}
             className={
-              "block rounded-md px-3 py-2 text-sm " +
+              "block rounded-md px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand " +
               (on ? "bg-brand/10 font-medium text-brand" : "text-foreground hover:bg-gray-100")
             }
           >

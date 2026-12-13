@@ -33,19 +33,16 @@ function niceScale(v: number) {
 
 export function MessagesChart({ data }: { data: Day[] }) {
   const [hover, setHover] = useState<number | null>(null);
-  const W = 720;
-  const H = 260;
-  const m = { top: 12, right: 96, bottom: 28, left: 40 };
+  const W = 560;
+  const H = 240;
+  const m = { top: 12, right: 32, bottom: 28, left: 40 };
   const iw = W - m.left - m.right;
   const ih = H - m.top - m.bottom;
   const { max, ticks } = niceScale(Math.max(1, ...data.flatMap((d) => SERIES.map((s) => d[s.key]))));
   const x = (i: number) => m.left + (data.length <= 1 ? iw / 2 : (i / (data.length - 1)) * iw);
   const y = (v: number) => m.top + ih - (v / max) * ih;
 
-  // End labels: start at each line's last value, then push apart to avoid collisions.
   const last = data.length - 1;
-  const ends = SERIES.map((s) => ({ ...s, y: y(data[last]?.[s.key] ?? 0) })).sort((a, b) => a.y - b.y);
-  for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 14) ends[i].y = ends[i - 1].y + 14;
 
   const hovered = hover !== null ? data[hover] : null;
 
@@ -59,19 +56,19 @@ export function MessagesChart({ data }: { data: Day[] }) {
           </span>
         ))}
       </div>
-      <div className="relative">
-        <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="Messages per day for the last 14 days: received, bot replies and agent replies">
+      <div className="relative overflow-x-auto">
+        <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full min-w-[400px]" role="img" aria-label="Messages per day for the last 14 days: received, bot replies and agent replies">
           {ticks.map((t) => (
             <g key={t}>
               <line x1={m.left} x2={m.left + iw} y1={y(t)} y2={y(t)} stroke="#ececea" strokeWidth={1} />
-              <text x={m.left - 8} y={y(t)} dy="0.32em" textAnchor="end" fontSize={11} fill="#6b7280">
+              <text x={m.left - 8} y={y(t)} dy="0.32em" textAnchor="end" fontSize={12} fill="#6b7280">
                 {t}
               </text>
             </g>
           ))}
           {data.map((d, i) =>
             i % 2 === last % 2 ? (
-              <text key={d.day} x={x(i)} y={H - 8} textAnchor="middle" fontSize={11} fill="#6b7280">
+              <text key={d.day} x={x(i)} y={H - 8} textAnchor="middle" fontSize={12} fill="#6b7280">
                 {fmtDay(d.day)}
               </text>
             ) : null,
@@ -93,11 +90,6 @@ export function MessagesChart({ data }: { data: Day[] }) {
             const v = data[i]?.[s.key] ?? 0;
             return <circle key={s.key} cx={x(i)} cy={y(v)} r={4} fill={s.color} stroke="#ffffff" strokeWidth={2} />;
           })}
-          {ends.map((e) => (
-            <text key={e.key} x={m.left + iw + 10} y={e.y} dy="0.32em" fontSize={11} fill="#374151">
-              {e.label}
-            </text>
-          ))}
           {/* Hit targets: a full-height column per day, wider than any mark. */}
           {data.map((d, i) => (
             <rect
