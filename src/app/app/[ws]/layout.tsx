@@ -21,6 +21,7 @@ export default async function WorkspaceLayout({
     { href: `${base}/inbox`, label: "Inbox" },
     { href: `${base}/pipelines`, label: "Pipelines" },
     { href: `${base}/contacts`, label: "Contacts" },
+    ...(ent.features.ecommerce ? [{ href: `${base}/store`, label: "Store" }] : []),
     { href: `${base}/ai`, label: "AI Center" },
     { href: `${base}/flows`, label: "Flows" },
     { href: `${base}/broadcasts`, label: "Broadcasts" },
