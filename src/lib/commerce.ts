@@ -19,7 +19,7 @@ import { contactJson, dispatchWebhook, hasWebhookFor } from "@/lib/webhooks";
 type Contact = Pick<typeof schema.contacts.$inferSelect, "id" | "workspaceId">;
 type Product = typeof schema.products.$inferSelect;
 
-export type CommerceErrorCode = "not_found" | "invalid_quantity" | "insufficient_stock" | "empty_cart" | "invalid_transition" | "invalid_amount";
+export type CommerceErrorCode = "not_found" | "invalid_quantity" | "insufficient_stock" | "empty_cart" | "invalid_transition" | "invalid_amount" | "invalid_input";
 
 /** A problem the customer can understand; the message is written to be shown to them. */
 export class CommerceError extends Error {
