@@ -3,9 +3,11 @@ import { and, asc, eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { NormalizedEvent } from "./channels/types";
 import { privateReply, replyToComment } from "./channels/meta";
+import { getEntitlements } from "./billing/entitlements";
 import { secretOf } from "./crypto";
 
 type Channel = typeof schema.channels.$inferSelect;
+type Workspace = typeof schema.workspaces.$inferSelect;
 type CommentEvent = Extract<NormalizedEvent, { kind: "comment" }>;
 
 /** First active automation on this channel whose post and keyword filters match. */
@@ -26,8 +28,14 @@ export async function matchingAutomation(channel: Channel, c: CommentEvent) {
 }
 
 /** Job-worker handler for a new comment: public and/or private reply. Throws on API errors (retried). */
-export async function handleComment(channel: Channel, c: CommentEvent) {
+export async function handleComment(channel: Channel, workspace: Workspace, c: CommentEvent) {
   if (channel.type !== "messenger" && channel.type !== "instagram") return;
+  // Same gates as the bot: replies are public, so a paused account, a plan without
+  // automations, or a workspace in dev mode must stay silent. Dev mode has no tester
+  // contact to check on a comment, so it stays silent entirely.
+  if (!workspace.active || workspace.deletedAt || workspace.devMode) return;
+  const ent = await getEntitlements(workspace);
+  if (!ent.ok || !ent.features.automations) return;
   const rule = await matchingAutomation(channel, c);
   if (!rule) return;
   const token = secretOf(channel, "pageAccessToken");

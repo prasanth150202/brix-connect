@@ -133,7 +133,7 @@ export async function processEvent(event: QueuedEvent) {
 
   const p = event.payload;
   if (p.kind === "status") return applyStatus(row.workspace.id, p);
-  if (p.kind === "comment") return handleComment(row.channel, p);
+  if (p.kind === "comment") return handleComment(row.channel, row.workspace, p);
   return handleMessage(row.channel, row.workspace, p);
 }
 
