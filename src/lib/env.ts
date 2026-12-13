@@ -1,3 +1,15 @@
+/** Platform's public https URL (PUBLIC_BASE_URL) without a trailing slash, or null if unset. */
+export function publicBaseUrl(env: NodeJS.ProcessEnv = process.env): string | null {
+  return env.PUBLIC_BASE_URL?.replace(/\/$/, "") || null;
+}
+
+/** The signing secret for login codes and booking links. Throws if missing or too short. */
+export function authSecret(env: NodeJS.ProcessEnv = process.env): string {
+  const s = env.AUTH_SECRET;
+  if (!s || s.length < 32) throw new Error("AUTH_SECRET must be set (32+ chars)");
+  return s;
+}
+
 /**
  * Fail fast in production when required configuration is missing or unsafe,
  * instead of failing later on the first login or webhook.

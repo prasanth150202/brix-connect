@@ -7,6 +7,7 @@ import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { getWhitelabel, type Whitelabel } from "./tenant";
 import { sendMail } from "./mail";
+import { authSecret } from "./env";
 
 const SESSION_COOKIE = "brix_session";
 const SESSION_DAYS = 30;
@@ -20,15 +21,9 @@ const CODE_WINDOW_MINUTES = 15;
 export type User = typeof schema.users.$inferSelect;
 export type AdminPermissions = schema.AdminPermissions;
 
-function secret(): string {
-  const s = process.env.AUTH_SECRET;
-  if (!s || s.length < 32) throw new Error("AUTH_SECRET must be set (32+ chars)");
-  return s;
-}
-
 const sha256 = (v: string) => createHash("sha256").update(v).digest("hex");
 const codeHash = (wlId: number, email: string, code: string) =>
-  createHmac("sha256", secret()).update(`${wlId}:${email}:${code}`).digest("hex");
+  createHmac("sha256", authSecret()).update(`${wlId}:${email}:${code}`).digest("hex");
 
 export const normalizeEmail = (email: string) => email.trim().toLowerCase();
 

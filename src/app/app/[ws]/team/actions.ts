@@ -1,13 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { headers } from "next/headers";
 import { and, eq, ne } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { canManage, normalizeEmail, requireWorkspace } from "@/lib/auth";
 import { assertWithinLimit, LimitError } from "@/lib/billing/entitlements";
 import { sendMail } from "@/lib/mail";
+import { requestOrigin } from "@/lib/tenant";
 
 export type TeamState = { error?: string; saved?: string } | undefined;
 const ROLES = ["admin", "agent", "viewer"] as const;
@@ -42,9 +42,7 @@ export async function inviteMember(wsId: string, _: TeamState, form: FormData): 
   user ??= (await db.insert(schema.users).values({ whitelabelId: workspace.whitelabelId, email }).returning())[0];
   await db.insert(schema.workspaceMembers).values({ workspaceId: workspace.id, userId: user.id, role: parsed.data.role }).onConflictDoNothing();
 
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "";
-  const origin = `${process.env.NODE_ENV === "production" ? "https" : "http"}://${host}`;
+  const origin = await requestOrigin();
   await sendMail(session.whitelabel, {
     to: email,
     subject: `You've been added to ${workspace.name} on ${session.whitelabel.name}`,

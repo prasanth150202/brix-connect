@@ -5,6 +5,7 @@ import { canManage, getAdminRecord, requireWorkspace } from "@/lib/auth";
 import { Badge, Card, PageHeader } from "@/components/ui";
 import { disconnectChannel } from "./actions";
 import { ConnectForms } from "./connect-forms";
+import { publicBaseUrl } from "@/lib/env";
 
 export const metadata: Metadata = { title: "Channels" };
 
@@ -36,7 +37,7 @@ export default async function ChannelsPage({ params }: { params: Promise<{ ws: s
     .orderBy(asc(schema.channels.createdAt));
   const isPlatformAdmin = !!(await getAdminRecord(session));
   const metaReady = !!process.env.META_APP_SECRET && !!process.env.META_VERIFY_TOKEN;
-  const base = (process.env.PUBLIC_BASE_URL ?? "").replace(/\/$/, "");
+  const base = publicBaseUrl() ?? "";
 
   return (
     <div className="max-w-3xl space-y-6">

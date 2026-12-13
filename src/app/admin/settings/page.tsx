@@ -5,6 +5,7 @@ import { requireAdmin } from "@/lib/auth";
 import { Badge, Card, PageHeader } from "@/components/ui";
 import { removeDomain } from "../actions";
 import { DomainForm, VerifyButton, WhitelabelForm } from "./forms";
+import { publicBaseUrl } from "@/lib/env";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -12,7 +13,7 @@ export default async function AdminSettings() {
   const { session, admin } = await requireAdmin("settings");
   const wl = session.whitelabel;
   const domains = await db.select().from(schema.domains).where(eq(schema.domains.whitelabelId, wl.id));
-  const cnameTarget = process.env.PLATFORM_CNAME_TARGET || new URL(process.env.PUBLIC_BASE_URL || "http://localhost").hostname;
+  const cnameTarget = process.env.PLATFORM_CNAME_TARGET || new URL(publicBaseUrl() ?? "http://localhost").hostname;
 
   return (
     <div className="max-w-3xl space-y-6">

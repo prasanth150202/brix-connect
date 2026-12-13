@@ -11,6 +11,7 @@ import { encryptAll, secretOf } from "@/lib/crypto";
 import { verifyInstagram, verifyMessengerPage } from "@/lib/channels/meta";
 import { telegramDeleteWebhook, telegramGetMe, telegramSetWebhook } from "@/lib/channels/telegram";
 import { verifyWhatsApp } from "@/lib/channels/whatsapp";
+import { publicBaseUrl } from "@/lib/env";
 
 export type ConnectState = { error?: string; connected?: string } | undefined;
 type ChannelType = (typeof schema.channelType.enumValues)[number];
@@ -136,7 +137,7 @@ export async function connectTelegram(wsId: string, _: ConnectState, form: FormD
 
   const me = await telegramGetMe(botToken);
   if (!me.ok) return { error: `Telegram rejected the token: ${me.error}` };
-  const base = process.env.PUBLIC_BASE_URL;
+  const base = publicBaseUrl();
   if (!base) return { error: "PUBLIC_BASE_URL is not configured on the server." };
 
   const webhookSecret = randomBytes(24).toString("base64url");

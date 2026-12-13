@@ -5,13 +5,14 @@ import { db, schema } from "@/db";
 import { requireAdmin } from "@/lib/auth";
 import { Card, PageHeader } from "@/components/ui";
 import { RazorpayForm } from "./razorpay-form";
+import { publicBaseUrl } from "@/lib/env";
 
 export const metadata: Metadata = { title: "Billing" };
 
 export default async function AdminBilling() {
   const { session } = await requireAdmin("billing");
   const [settings] = await db.select().from(schema.billingSettings).where(eq(schema.billingSettings.whitelabelId, session.whitelabel.id));
-  const base = (process.env.PUBLIC_BASE_URL ?? "").replace(/\/$/, "") || "https://YOUR-DOMAIN";
+  const base = publicBaseUrl() ?? "https://YOUR-DOMAIN";
 
   return (
     <div className="max-w-3xl space-y-6">
