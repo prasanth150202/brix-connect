@@ -12,7 +12,8 @@ export type WorkSource<T> = {
   /** Do the work. Throwing marks the item failed (and retried by `fail`). */
   process(item: T): Promise<void>;
   done(item: T): Promise<void>;
-  fail(item: T, error: string): Promise<void>;
+  /** `cause` is what was thrown, so a queue can tell permanent failures from retryable ones. */
+  fail(item: T, error: string, cause: unknown): Promise<void>;
   /** For log lines, e.g. "event 12". */
   describe(item: T): string;
   /** Return items stuck in "processing" to the queue. */
@@ -62,7 +63,7 @@ export function startLoops<T>(src: WorkSource<T>, opts: LoopOptions = {}): { sto
           await src.done(item);
         } catch (e) {
           console.error(`[worker] ${src.describe(item)} failed`, e);
-          await src.fail(item, e instanceof Error ? e.message : String(e));
+          await src.fail(item, e instanceof Error ? e.message : String(e), e);
         }
       } catch (e) {
         console.error(`[worker] ${src.name} loop error`, e);

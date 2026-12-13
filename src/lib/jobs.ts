@@ -3,7 +3,21 @@ import { eq, sql } from "drizzle-orm";
 import { db, pg, schema } from "@/db";
 
 const WAKE_CHANNEL = "jobs";
-const MAX_ATTEMPTS = 5;
+
+/** Throw from a handler when retrying cannot help (e.g. the endpoint answered 404). */
+export class PermanentJobError extends Error {}
+
+/** Seconds to wait before retry n (n = attempts made so far); the list's length bounds the attempts. */
+const DEFAULT_DELAYS = [20, 40, 80, 160];
+const DELAYS: Record<string, number[]> = {
+  // A customer's server can be down for hours: keep trying for about ten.
+  "webhook.deliver": [60, 300, 1800, 7200, 21600],
+};
+
+/** Seconds until the next try after `attempts` tries of a `type` job, or null to give up. */
+export function retryDelay(type: string, attempts: number): number | null {
+  return (DELAYS[type] ?? DEFAULT_DELAYS)[attempts - 1] ?? null;
+}
 
 export type Job = typeof schema.jobs.$inferSelect;
 
@@ -41,14 +55,14 @@ export async function finishJob(id: number) {
   await db.update(schema.jobs).set({ status: "done", error: null }).where(eq(schema.jobs.id, id));
 }
 
-export async function failJob(job: Job, error: string) {
-  const final = job.attempts >= MAX_ATTEMPTS;
+export async function failJob(job: Job, error: string, cause?: unknown) {
+  const delay = cause instanceof PermanentJobError ? null : retryDelay(job.type, job.attempts);
   await db
     .update(schema.jobs)
     .set({
-      status: final ? "failed" : "pending",
+      status: delay === null ? "failed" : "pending",
       error: error.slice(0, 1000),
-      runAt: sql`now() + make_interval(secs => ${2 ** job.attempts * 10})`,
+      ...(delay === null ? {} : { runAt: sql`now() + make_interval(secs => ${delay})` }),
     })
     .where(eq(schema.jobs.id, job.id));
 }
