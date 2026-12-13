@@ -24,6 +24,7 @@ import { bookingToken } from "@/lib/booking";
 import { platformOrigin } from "@/lib/tenant-url";
 import { recordInbound, sendOutbound, type Contact, type Conversation, type MessageContent } from "@/lib/messages";
 import { publish } from "@/lib/realtime";
+import { handleShoppingButton, placeOrderInChat, showProducts } from "@/lib/shopping";
 
 type Workspace = typeof schema.workspaces.$inferSelect;
 type FlowRow = typeof schema.flows.$inferSelect;
@@ -149,6 +150,9 @@ export async function handleInbound(opts: {
       const flow = await loadFlow(ctx.workspace.id, opts.startFlowId);
       if (flow) return startFlow(ctx, flow);
     }
+
+    // Cart buttons work from any card, even an old one, and don't disturb a flow that is waiting.
+    if (input.kind === "button" && (await handleShoppingButton(ctx, input.buttonId))) return;
 
     if (await resumeWaiting(ctx, input)) return;
 
@@ -459,6 +463,16 @@ async function runFrom(ctx: Ctx, flow: LoadedFlow, nodeId: string | null) {
 
       case "ai":
         await aiReply(ctx, node.data.instruction);
+        current = nextNode(flow.graph, node.id, "next");
+        break;
+
+      case "products":
+        await showProducts(ctx, { text: interpolate(ctx, node.data.text), categoryId: node.data.categoryId || null });
+        current = nextNode(flow.graph, node.id, "next");
+        break;
+
+      case "checkout":
+        await placeOrderInChat(ctx, interpolate(ctx, node.data.note));
         current = nextNode(flow.graph, node.id, "next");
         break;
 

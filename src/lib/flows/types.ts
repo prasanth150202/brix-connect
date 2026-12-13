@@ -12,6 +12,8 @@
  *   delay     -> "next" (continues later, via a scheduled job)
  *   ai        -> "next" (after the AI's reply)
  *   booking   -> "next" (after sending the booking link)
+ *   products  -> "next" (after sending the product cards)
+ *   checkout  -> "next" (after placing the order, or saying the cart is empty)
  */
 import { z } from "zod";
 
@@ -106,6 +108,19 @@ export const nodeSchema = z.discriminatedUnion("type", [
     type: z.literal("booking"),
     position,
     data: z.object({ calendarId: z.number().int().nonnegative(), text: longText.default("Pick a time that suits you:") }),
+  }),
+  z.object({
+    id,
+    type: z.literal("products"),
+    position,
+    // categoryId 0 = every category
+    data: z.object({ text: longText.default("Here's what we have:"), categoryId: z.number().int().nonnegative().default(0) }),
+  }),
+  z.object({
+    id,
+    type: z.literal("checkout"),
+    position,
+    data: z.object({ note: longText.default("") }),
   }),
   z.object({
     id,
@@ -224,6 +239,8 @@ export function stripAccountRefs(graph: FlowGraph): FlowGraph {
               ),
             },
           },
-    ).map((n) => (n.type === "booking" ? { ...n, data: { ...n.data, calendarId: 0 } } : n)),
+    ).map((n) =>
+      n.type === "booking" ? { ...n, data: { ...n.data, calendarId: 0 } } : n.type === "products" ? { ...n, data: { ...n.data, categoryId: 0 } } : n,
+    ),
   };
 }

@@ -62,6 +62,10 @@ function blankData(type: Exclude<NodeType, "start">): FlowNode["data"] {
       return { instruction: "" };
     case "booking":
       return { calendarId: 0, text: "Pick a time that suits you:" };
+    case "products":
+      return { text: "Here's what we have:", categoryId: 0 };
+    case "checkout":
+      return { note: "" };
   }
 }
 
@@ -256,7 +260,7 @@ function Editor(props: Props) {
             <MiniMap pannable zoomable className="!hidden md:!block" />
             {!props.readOnly ? (
               <Panel position="top-left" className="flex gap-1.5 rounded-lg border border-gray-200 bg-surface p-1.5 shadow-sm">
-                {(["message", "input", "condition", "action", "delay", "ai", "booking"] as const).map((t) => (
+                {(["message", "input", "condition", "action", "delay", "ai", "booking", ...(props.refs.store ? (["products", "checkout"] as const) : [])] as const).map((t) => (
                   <button
                     key={t}
                     onClick={() => addNode(t)}
