@@ -6,13 +6,9 @@ import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { assertFeature  } from "@/lib/billing/entitlements";
-import { canManage, requireWorkspace } from "@/lib/auth";
+import { requireManager } from "@/lib/auth";
 
-async function manager(wsId: string) {
-  const access = await requireWorkspace(wsId);
-  if (!canManage(access.role)) throw new Error("You don't have permission to edit sequences.");
-  return access;
-}
+const manager = (wsId: string) => requireManager(wsId, "edit sequences");
 
 export async function createSequence(wsId: string, form: FormData) {
   const { workspace } = await manager(wsId);

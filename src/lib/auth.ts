@@ -308,3 +308,17 @@ export async function isWorkspaceTeam(workspaceId: number): Promise<boolean> {
 export function canManage(role: WorkspaceAccess["role"]) {
   return role === "owner" || role === "admin";
 }
+
+/** Server-action guard: owners and admins only. `action` completes "You don't have permission to ...". */
+export async function requireManager(wsId: string, action: string): Promise<WorkspaceAccess> {
+  const access = await requireWorkspace(wsId);
+  if (!canManage(access.role)) throw new Error(`You don't have permission to ${action}.`);
+  return access;
+}
+
+/** Server-action guard: any team role except read-only viewers. */
+export async function requireMember(wsId: string): Promise<WorkspaceAccess> {
+  const access = await requireWorkspace(wsId);
+  if (access.role === "viewer") throw new Error("Read-only access");
+  return access;
+}

@@ -5,17 +5,13 @@ import { revalidatePath } from "next/cache";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
-import { canManage, requireWorkspace } from "@/lib/auth";
+import { requireManager } from "@/lib/auth";
 import { encrypt } from "@/lib/crypto";
 import { assertDeliverableUrl, deliverWebhook, WEBHOOK_EVENTS } from "@/lib/webhooks";
 
 export type HookState = { error?: string; secret?: string } | undefined;
 
-async function manager(wsId: string) {
-  const access = await requireWorkspace(wsId);
-  if (!canManage(access.role)) throw new Error("Only owners and admins can manage webhooks.");
-  return access;
-}
+const manager = (wsId: string) => requireManager(wsId, "manage webhooks");
 
 export async function createWebhook(wsId: string, _: HookState, form: FormData): Promise<HookState> {
   const { workspace } = await manager(wsId);

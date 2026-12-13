@@ -6,7 +6,7 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { assertWithinLimit, LimitError } from "@/lib/billing/entitlements";
-import { canManage, requireWorkspace } from "@/lib/auth";
+import { requireManager } from "@/lib/auth";
 import { encryptAll, secretOf } from "@/lib/crypto";
 import { verifyInstagram, verifyMessengerPage } from "@/lib/channels/meta";
 import { telegramDeleteWebhook, telegramGetMe, telegramSetWebhook } from "@/lib/channels/telegram";
@@ -15,11 +15,7 @@ import { verifyWhatsApp } from "@/lib/channels/whatsapp";
 export type ConnectState = { error?: string; connected?: string } | undefined;
 type ChannelType = (typeof schema.channelType.enumValues)[number];
 
-async function manager(wsId: string) {
-  const access = await requireWorkspace(wsId);
-  if (!canManage(access.role)) throw new Error("You don't have permission to manage channels.");
-  return access;
-}
+const manager = (wsId: string) => requireManager(wsId, "manage channels");
 
 const field = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
 const idLike = z.string().regex(/^[0-9]{5,30}$/, "IDs are numbers, e.g. 123456789012345");

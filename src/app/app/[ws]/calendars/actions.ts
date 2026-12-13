@@ -5,14 +5,10 @@ import { redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
-import { canManage, requireWorkspace } from "@/lib/auth";
+import { requireManager, requireWorkspace } from "@/lib/auth";
 import { cancelBooking } from "@/lib/booking";
 
-async function manager(wsId: string) {
-  const access = await requireWorkspace(wsId);
-  if (!canManage(access.role)) throw new Error("Only owners and admins can manage calendars.");
-  return access;
-}
+const manager = (wsId: string) => requireManager(wsId, "manage calendars");
 
 /** Mon–Fri 10:00–18:00 to start with. */
 const DEFAULT_HOURS: schema.WeeklyHours = Object.fromEntries(["1", "2", "3", "4", "5"].map((d) => [d, [["10:00", "18:00"]]]));

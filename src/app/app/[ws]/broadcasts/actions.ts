@@ -6,17 +6,13 @@ import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { assertFeature, LimitError } from "@/lib/billing/entitlements";
-import { canManage, requireWorkspace } from "@/lib/auth";
+import { requireManager, requireWorkspace } from "@/lib/auth";
 import { audienceSize } from "@/lib/broadcasts";
 import { fetchWhatsAppTemplates, templateBody } from "@/lib/channels/whatsapp";
 import { secretOf } from "@/lib/crypto";
 import { schedule } from "@/lib/jobs";
 
-async function manager(wsId: string) {
-  const access = await requireWorkspace(wsId);
-  if (!canManage(access.role)) throw new Error("You don't have permission to manage broadcasts.");
-  return access;
-}
+const manager = (wsId: string) => requireManager(wsId, "manage broadcasts");
 
 const tagList = z.array(z.string().trim().min(1).max(100)).max(20);
 
