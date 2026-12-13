@@ -12,11 +12,11 @@ function subscribe(cb: () => void) {
   obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   return () => obs.disconnect();
 }
-const current = () => document.documentElement.dataset.theme || "light";
+const current = () => document.documentElement.dataset.theme || "graphite";
 
 /** Switches the colour theme. The choice is kept in localStorage and applied before paint by a script in the root layout. */
 export function ThemeSwitcher({ className = "" }: { className?: string }) {
-  const theme = useSyncExternalStore(subscribe, current, () => "light");
+  const theme = useSyncExternalStore(subscribe, current, () => "graphite");
   return (
     <div role="group" aria-label="Colour theme" className={`flex items-center gap-1 ${className}`}>
       {THEMES.map((t) => (
@@ -27,8 +27,7 @@ export function ThemeSwitcher({ className = "" }: { className?: string }) {
           aria-label={`${t.label} theme`}
           aria-pressed={theme === t.id}
           onClick={() => {
-            if (t.id === "light") delete document.documentElement.dataset.theme;
-            else document.documentElement.dataset.theme = t.id;
+            document.documentElement.dataset.theme = t.id;
             try {
               localStorage.setItem("theme", t.id);
             } catch {}
