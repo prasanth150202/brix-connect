@@ -10,15 +10,15 @@ import { emit } from "./automations";
 import { handleComment } from "./comments";
 import { conversationFor } from "./messages";
 import { claimNext, markDone, markFailed, onWake, releaseStale, type QueuedEvent } from "./queue";
-import { claimJob, failJob, finishJob, onJobWake, releaseStaleJobs } from "./jobs";
+import { claimJob, failJob, finishJob, onJobWake, releaseStaleJobs, type Job } from "./jobs";
 import { jobHandlers } from "./job-handlers";
+import { startLoops } from "./work-loop";
 import { beat } from "./heartbeat";
 import { sql } from "drizzle-orm";
 import { publish } from "./realtime";
 
 const CONCURRENCY = 4;
 const JOB_CONCURRENCY = 2;
-const IDLE_POLL_MS = 3000;
 
 const globalForWorker = globalThis as unknown as { brixWorker?: boolean };
 
@@ -27,80 +27,35 @@ export function startWorker() {
   if (globalForWorker.brixWorker) return;
   globalForWorker.brixWorker = true;
 
-  let wake: (() => void) | null = null;
-  void onWake(() => wake?.()).catch((e) => console.error("[worker] listen failed", e));
-  const idle = () =>
-    new Promise<void>((resolve) => {
-      const t = setTimeout(resolve, IDLE_POLL_MS);
-      wake = () => {
-        clearTimeout(t);
-        resolve();
-      };
-    });
-
-  setInterval(() => void releaseStale().catch(() => {}), 60_000).unref();
-
-  const loop = async () => {
-    for (;;) {
-      try {
-        beat();
-        const event = await claimNext();
-        if (!event) {
-          await idle();
-          continue;
-        }
-        try {
-          await processEvent(event);
-          await markDone(event.id);
-        } catch (e) {
-          console.error(`[worker] event ${event.id} failed`, e);
-          await markFailed(event, e instanceof Error ? e.message : String(e));
-        }
-      } catch (e) {
-        console.error("[worker] loop error", e);
-        await new Promise((r) => setTimeout(r, 2000));
-      }
-    }
-  };
-  for (let i = 0; i < CONCURRENCY; i++) void loop();
+  startLoops<QueuedEvent>({
+    name: "event",
+    concurrency: CONCURRENCY,
+    claim: claimNext,
+    process: processEvent,
+    done: (event) => markDone(event.id),
+    fail: markFailed,
+    describe: (event) => `event ${event.id}`,
+    releaseStale,
+    listen: onWake,
+    tick: beat,
+  });
 
   /* Scheduled jobs: waits, broadcasts, sequence steps. */
-  let wakeJobs: (() => void) | null = null;
-  void onJobWake(() => wakeJobs?.()).catch((e) => console.error("[worker] job listen failed", e));
-  const idleJobs = () =>
-    new Promise<void>((resolve) => {
-      const t = setTimeout(resolve, IDLE_POLL_MS);
-      wakeJobs = () => {
-        clearTimeout(t);
-        resolve();
-      };
-    });
-  setInterval(() => void releaseStaleJobs().catch(() => {}), 60_000).unref();
-
-  const jobLoop = async () => {
-    for (;;) {
-      try {
-        const job = await claimJob();
-        if (!job) {
-          await idleJobs();
-          continue;
-        }
-        const handler = jobHandlers[job.type];
-        try {
-          if (!handler) throw new Error(`No handler for job type ${job.type}`);
-          await handler(job.payload, job);
-          await finishJob(job.id);
-        } catch (e) {
-          console.error(`[worker] job ${job.id} (${job.type}) failed`, e);
-          await failJob(job, e instanceof Error ? e.message : String(e));
-        }
-      } catch (e) {
-        console.error("[worker] job loop error", e);
-        await new Promise((r) => setTimeout(r, 2000));
-      }
-    }
-  };
-  for (let i = 0; i < JOB_CONCURRENCY; i++) void jobLoop();
+  startLoops<Job>({
+    name: "job",
+    concurrency: JOB_CONCURRENCY,
+    claim: claimJob,
+    process: async (job) => {
+      const handler = jobHandlers[job.type];
+      if (!handler) throw new Error(`No handler for job type ${job.type}`);
+      await handler(job.payload, job);
+    },
+    done: (job) => finishJob(job.id),
+    fail: failJob,
+    describe: (job) => `job ${job.id} (${job.type})`,
+    releaseStale: releaseStaleJobs,
+    listen: onJobWake,
+  });
 
   // Hourly housekeeping; the advisory lock makes it run on one server at a time.
   const housekeeping = () =>
