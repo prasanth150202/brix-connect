@@ -5,6 +5,7 @@ import { isIP } from "node:net";
 import { and, arrayContains, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { decrypt } from "./crypto";
+import { isPrivateAddress } from "./ip-guard";
 import { schedule } from "./jobs";
 
 export const WEBHOOK_EVENTS: { id: schema.WebhookEvent; label: string }[] = [
@@ -80,27 +81,6 @@ export async function dispatchWebhook(workspaceId: number, event: schema.Webhook
 }
 
 /* ---------------- Delivery ---------------- */
-
-function isPrivateAddress(ip: string): boolean {
-  if (isIP(ip) === 6) {
-    const v = ip.toLowerCase();
-    if (v === "::1" || v === "::") return true;
-    if (v.startsWith("fc") || v.startsWith("fd") || v.startsWith("fe80")) return true;
-    if (v.startsWith("::ffff:")) return isPrivateAddress(v.slice(7));
-    return false;
-  }
-  const [a, b] = ip.split(".").map(Number);
-  return (
-    a === 10 ||
-    a === 127 ||
-    a === 0 ||
-    (a === 169 && b === 254) ||
-    (a === 172 && b >= 16 && b <= 31) ||
-    (a === 192 && b === 168) ||
-    (a === 100 && b >= 64 && b <= 127) ||
-    a >= 224
-  );
-}
 
 /**
  * Webhook URLs come from customers: in production only public https hosts are allowed,
