@@ -81,3 +81,11 @@ export async function makeContact(workspaceId: number, over: Partial<typeof sche
     .returning();
   return c;
 }
+
+export async function makeProduct(workspaceId: number, over: Partial<typeof schema.products.$inferInsert> = {}) {
+  const [p] = await db
+    .insert(schema.products)
+    .values({ workspaceId, name: `Product ${uniq()}`, priceMinor: 10_000, ...over })
+    .returning();
+  return p;
+}
