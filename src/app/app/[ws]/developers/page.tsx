@@ -13,12 +13,26 @@ export const metadata: Metadata = { title: "Developers" };
 
 const ENDPOINTS: [string, string, string][] = [
   ["GET", "/api/v1/me", "Check your key; returns the bot account."],
-  ["GET", "/api/v1/contacts?search=&limit=50&after=", "List contacts (paginate with next_after)."],
+  ["GET", "/api/v1/contacts?search=&field=&value=&limit=50&after=", "List contacts. field + value keep contacts whose custom field equals the value. Paginate with next_after."],
   ["POST", "/api/v1/contacts", "Create or update a contact. Body: channel, phone or channel_user_id, name, email, fields, tags, flow_id."],
   ["GET", "/api/v1/contacts/:id", "Get a contact with its tags."],
   ["PATCH", "/api/v1/contacts/:id", "Update name, email, subscribed, fields, add_tags, remove_tags."],
-  ["POST", "/api/v1/contacts/:id/messages", "Send { text } or a WhatsApp { template: { name, language, params } }."],
+  ["POST", "/api/v1/contacts/:id/messages", "Send { text, buttons? }, { image: { url, caption? }, buttons? } (up to 3 buttons) or a WhatsApp { template: { name, language, params } }."],
   ["POST", "/api/v1/contacts/:id/flows/:flowId", "Start a published flow."],
+  ["GET", "/api/v1/contacts/:id/tags", "The contact's tags."],
+  ["POST", "/api/v1/contacts/:id/tags", "Add a tag by name { name }; it is created if new."],
+  ["DELETE", "/api/v1/contacts/:id/tags/:tagId", "Remove a tag from the contact."],
+  ["GET", "/api/v1/contacts/:id/fields", "The contact's custom field values as { name: value }."],
+  ["GET", "/api/v1/contacts/:id/fields/:name", "One value; 404 if the contact has none."],
+  ["PUT", "/api/v1/contacts/:id/fields/:name", "Set a value { value }. The field is defined on first use."],
+  ["DELETE", "/api/v1/contacts/:id/fields/:name", "Clear a value."],
+  ["GET", "/api/v1/tags", "All tags."],
+  ["POST", "/api/v1/tags", "Create a tag { name } (returns the existing one if it already exists)."],
+  ["GET", "/api/v1/tags/:id", "Get a tag."],
+  ["DELETE", "/api/v1/tags/:id", "Delete a tag and remove it from every contact."],
+  ["GET", "/api/v1/custom-fields", "All custom field definitions."],
+  ["POST", "/api/v1/custom-fields", "Define a field { name, type?, description? }. Types: text, number, boolean, date, datetime, json."],
+  ["GET", "/api/v1/custom-fields/:id", "Get a field definition."],
   ["GET", "/api/v1/flows", "List published flows."],
 ];
 

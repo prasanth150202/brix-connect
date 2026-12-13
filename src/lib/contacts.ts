@@ -15,6 +15,15 @@ export async function tagNames(contactId: number): Promise<string[]> {
   return rows.map((r) => r.name);
 }
 
+export async function tagsOf(contactId: number): Promise<{ id: number; name: string }[]> {
+  return db
+    .select({ id: schema.tags.id, name: schema.tags.name })
+    .from(schema.contactTags)
+    .innerJoin(schema.tags, eq(schema.contactTags.tagId, schema.tags.id))
+    .where(eq(schema.contactTags.contactId, contactId))
+    .orderBy(schema.tags.name);
+}
+
 export async function addTag(contact: Pick<Contact, "id" | "workspaceId">, rawName: string) {
   const name = rawName.trim().slice(0, 100);
   if (!name) return;
@@ -41,10 +50,10 @@ export async function removeTag(contact: Pick<Contact, "id" | "workspaceId">, ra
   if (removed.length) await emit(contact.workspaceId, "tag_removed", contact.id, name);
 }
 
-const isBuiltin = (f: string): f is (typeof BUILTIN_FIELDS)[number] => (BUILTIN_FIELDS as readonly string[]).includes(f);
+export const isBuiltinField = (f: string): f is (typeof BUILTIN_FIELDS)[number] => (BUILTIN_FIELDS as readonly string[]).includes(f);
 
 export function readField(contact: Contact, field: string): string {
-  if (isBuiltin(field)) return contact[field] ?? "";
+  if (isBuiltinField(field)) return contact[field] ?? "";
   const v = contact.fields[field];
   return v === undefined || v === null ? "" : String(v);
 }
@@ -61,7 +70,7 @@ export async function writeField(contact: Contact, field: string, value: string 
 }
 
 async function writeFieldRaw(contact: Contact, field: string, value: string | null): Promise<Contact> {
-  if (isBuiltin(field)) {
+  if (isBuiltinField(field)) {
     const [c] = await db
       .update(schema.contacts)
       .set({ [field]: field === "name" ? (value ?? "") : value })

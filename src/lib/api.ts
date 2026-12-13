@@ -47,9 +47,15 @@ export async function readJson(request: Request): Promise<unknown> {
   }
 }
 
+/** A positive integer id from a URL segment, or null. */
+export function parseId(raw: string): number | null {
+  const id = Number(raw);
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+
 export async function loadContact(workspaceId: number, rawId: string) {
-  const id = Number(rawId);
-  if (!Number.isSafeInteger(id) || id <= 0) return null;
+  const id = parseId(rawId);
+  if (id === null) return null;
   const [c] = await db
     .select()
     .from(schema.contacts)

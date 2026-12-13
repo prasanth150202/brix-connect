@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { and, asc, eq, gt, ilike, or } from "drizzle-orm";
+import { and, asc, eq, gt, ilike, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { apiAuth, apiError, readJson } from "@/lib/api";
@@ -10,7 +10,10 @@ import { startFlowById } from "@/lib/engine";
 import { conversationFor } from "@/lib/messages";
 import { contactJson } from "@/lib/webhooks";
 
-/** GET /api/v1/contacts?search=&limit=&after=<id> — cursor-paginated by id. */
+/**
+ * GET /api/v1/contacts?search=&field=&value=&limit=&after=<id> — cursor-paginated by id.
+ * `field` + `value` keep only contacts whose custom field equals the value exactly.
+ */
 export async function GET(request: NextRequest) {
   const auth = await apiAuth(request);
   if ("response" in auth) return auth.response;
@@ -19,6 +22,10 @@ export async function GET(request: NextRequest) {
   const after = Number(q.get("after")) || 0;
   const search = (q.get("search") ?? "").trim().slice(0, 100);
   const like = `%${search.replace(/[%_\\]/g, "\\$&")}%`;
+  const field = (q.get("field") ?? "").trim();
+  const value = q.get("value");
+  if ((field && value === null) || (!field && value !== null && q.has("value"))) return apiError(400, "Send field and value together");
+  if (field.length > 60) return apiError(400, "Field names are 1–60 characters");
   const rows = await db
     .select()
     .from(schema.contacts)
@@ -26,6 +33,7 @@ export async function GET(request: NextRequest) {
       and(
         eq(schema.contacts.workspaceId, auth.workspace.id),
         gt(schema.contacts.id, after),
+        field ? sql`${schema.contacts.fields} ->> ${field} = ${value}` : undefined,
         search ? or(ilike(schema.contacts.name, like), ilike(schema.contacts.email, like), ilike(schema.contacts.phone, like)) : undefined,
       ),
     )
