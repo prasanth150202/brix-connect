@@ -29,7 +29,7 @@ export function Input({ className, ...p }: ComponentProps<"input">) {
   return (
     <input
       className={cx(
-        "w-full rounded-xl border border-border bg-white/80 px-3.5 py-2.5 text-sm shadow-[inset_0_1px_2px_rgb(60_40_10/0.04)] outline-none transition placeholder:text-gray-400 focus:border-brand focus:bg-white focus:ring-4 focus:ring-brand/10",
+        "w-full rounded-xl border border-border bg-field px-3.5 py-2.5 text-sm shadow-[inset_0_1px_2px_rgb(60_40_10/0.04)] outline-none transition placeholder:text-gray-400 focus:border-brand focus:bg-field focus:ring-4 focus:ring-brand/10",
         className,
       )}
       {...p}
@@ -41,7 +41,7 @@ export function Select({ className, ...p }: ComponentProps<"select">) {
   return (
     <select
       className={cx(
-        "w-full rounded-xl border border-border bg-white/80 px-3.5 py-2.5 text-sm shadow-[inset_0_1px_2px_rgb(60_40_10/0.04)] outline-none transition placeholder:text-gray-400 focus:border-brand focus:bg-white focus:ring-4 focus:ring-brand/10",
+        "w-full rounded-xl border border-border bg-field px-3.5 py-2.5 text-sm shadow-[inset_0_1px_2px_rgb(60_40_10/0.04)] outline-none transition placeholder:text-gray-400 focus:border-brand focus:bg-field focus:ring-4 focus:ring-brand/10",
         className,
       )}
       {...p}

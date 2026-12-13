@@ -12,12 +12,186 @@
   --border: #e6dfd2;
   /* Sidebar ink: the brand colour pulled deep toward black so any white-label stays on-brand. */
   --ink: color-mix(in oklab, var(--brand-primary) 42%, #0b0a10);
+  --field: rgb(255 255 255 / 0.8);
+  --brand-ui: var(--brand-primary);
+  --link-ui: var(--brand-link);
+  --edge: rgb(255 255 255 / 0.9);
+  --drop-1: rgb(60 40 10 / 0.05);
+  --drop-2: rgb(60 40 10 / 0.18);
+  --glow-a: 13%;
+  --glow-b: 9%;
+  color-scheme: light;
+
+  --gray-50: #faf7f0;
+  --gray-100: #f2ede2;
+  --gray-200: #e6dfd2;
+  --gray-300: #d5ccba;
+  --gray-400: #aaa293;
+  --gray-500: #7a766c;
+  --gray-600: #5e5a50;
+  --gray-700: #44403a;
+  --gray-800: #2c2924;
+  --gray-900: #1c1b18;
+
+  --red-50: #fef2f2;
+  --red-100: #fee2e2;
+  --red-200: #fecaca;
+  --red-600: #dc2626;
+  --red-700: #b91c1c;
+  --red-800: #991b1b;
+  --green-50: #f0fdf4;
+  --green-100: #dcfce7;
+  --green-200: #bbf7d0;
+  --green-700: #15803d;
+  --green-800: #166534;
+  --green-900: #14532d;
+  --amber-50: #fffbeb;
+  --amber-100: #fef3c7;
+  --amber-200: #fde68a;
+  --amber-300: #fcd34d;
+  --amber-700: #b45309;
+  --amber-800: #92400e;
+  --amber-900: #78350f;
+  --amber-950: #451a03;
+  --blue-50: #eff6ff;
+  --teal-50: #f0fdfa;
+}
+
+/* Option A: Midnight. Cool blue-black with glassy, glowing cards. */
+html[data-theme="midnight"] {
+  --background: #0a0f1f;
+  --surface: #121a30;
+  --foreground: #e8ecf8;
+  --muted: #8f9ab8;
+  --border: #243053;
+  --ink: color-mix(in oklab, var(--brand-primary) 20%, #04060e);
+  --field: rgb(255 255 255 / 0.05);
+  --brand-ui: color-mix(in oklab, var(--brand-primary) 66%, white);
+  --link-ui: color-mix(in oklab, var(--brand-link) 55%, white);
+  --edge: rgb(255 255 255 / 0.07);
+  --drop-1: rgb(0 0 0 / 0.35);
+  --drop-2: rgb(2 6 23 / 0.7);
+  --glow-a: 22%;
+  --glow-b: 18%;
+  color-scheme: dark;
+
+  --gray-50: #182240;
+  --gray-100: #1d2848;
+  --gray-200: #263256;
+  --gray-300: #35426d;
+  --gray-400: #5f6c96;
+  --gray-500: #8f9ab8;
+  --gray-600: #aab3cd;
+  --gray-700: #c5cce0;
+  --gray-800: #dde2f0;
+  --gray-900: #eef1fa;
+}
+
+/* Option B: Graphite. Neutral near-black, flat and sharp, no colour cast. */
+html[data-theme="graphite"] {
+  --background: #0b0b0c;
+  --surface: #151517;
+  --foreground: #f0f0f2;
+  --muted: #8e8e97;
+  --border: #29292d;
+  --ink: #060607;
+  --field: rgb(255 255 255 / 0.04);
+  --brand-ui: color-mix(in oklab, var(--brand-primary) 62%, white);
+  --link-ui: color-mix(in oklab, var(--brand-link) 55%, white);
+  --edge: rgb(255 255 255 / 0.05);
+  --drop-1: rgb(0 0 0 / 0.5);
+  --drop-2: rgb(0 0 0 / 0.8);
+  --glow-a: 7%;
+  --glow-b: 4%;
+  color-scheme: dark;
+
+  --gray-50: #1b1b1e;
+  --gray-100: #212125;
+  --gray-200: #2b2b30;
+  --gray-300: #3b3b41;
+  --gray-400: #63636c;
+  --gray-500: #8e8e97;
+  --gray-600: #abaab2;
+  --gray-700: #c6c6cc;
+  --gray-800: #e0e0e4;
+  --gray-900: #f1f1f3;
+}
+
+html[data-theme="midnight"],
+html[data-theme="graphite"] {
+  --red-50: rgb(239 68 68 / 0.13);
+  --red-100: rgb(239 68 68 / 0.2);
+  --red-200: rgb(239 68 68 / 0.35);
+  --red-600: #f26b6b;
+  --red-700: #fca5a5;
+  --red-800: #fecaca;
+  --green-50: rgb(34 197 94 / 0.12);
+  --green-100: rgb(34 197 94 / 0.2);
+  --green-200: rgb(34 197 94 / 0.35);
+  --green-700: #6ee7a0;
+  --green-800: #a7f3c4;
+  --green-900: #d1fae5;
+  --amber-50: rgb(245 158 11 / 0.12);
+  --amber-100: rgb(245 158 11 / 0.2);
+  --amber-200: rgb(245 158 11 / 0.35);
+  --amber-300: rgb(245 158 11 / 0.5);
+  --amber-700: #fcd34d;
+  --amber-800: #fde68a;
+  --amber-900: #fef3c7;
+  --amber-950: #fffbeb;
+  --blue-50: rgb(59 130 246 / 0.14);
+  --teal-50: rgb(20 184 166 / 0.14);
 }
 
 @theme inline {
-  --color-brand: var(--brand-primary);
+  --color-brand: var(--brand-ui);
+  --color-link: var(--link-ui);
+  --color-field: var(--field);
+  --color-gray-50: var(--gray-50);
+  --color-gray-100: var(--gray-100);
+  --color-gray-200: var(--gray-200);
+  --color-gray-300: var(--gray-300);
+  --color-gray-400: var(--gray-400);
+  --color-gray-500: var(--gray-500);
+  --color-gray-600: var(--gray-600);
+  --color-gray-700: var(--gray-700);
+  --color-gray-800: var(--gray-800);
+  --color-gray-900: var(--gray-900);
+  --color-red-50: var(--red-50);
+  --color-red-100: var(--red-100);
+  --color-red-200: var(--red-200);
+  --color-red-600: var(--red-600);
+  --color-red-700: var(--red-700);
+  --color-red-800: var(--red-800);
+  --color-green-50: var(--green-50);
+  --color-green-100: var(--green-100);
+  --color-green-200: var(--green-200);
+  --color-green-700: var(--green-700);
+  --color-green-800: var(--green-800);
+  --color-green-900: var(--green-900);
+  --color-amber-50: var(--amber-50);
+  --color-amber-100: var(--amber-100);
+  --color-amber-200: var(--amber-200);
+  --color-amber-300: var(--amber-300);
+  --color-amber-700: var(--amber-700);
+  --color-amber-800: var(--amber-800);
+  --color-amber-900: var(--amber-900);
+  --color-amber-950: var(--amber-950);
+  --color-blue-50: var(--blue-50);
+  --color-teal-50: var(--teal-50);
+}
+
+@theme {
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.25rem;
+  --radius-2xl: 1.75rem;
+}
+
+
+
+@theme inline {
   --color-accent: var(--brand-accent);
-  --color-link: var(--brand-link);
   --color-background: var(--background);
   --color-surface: var(--surface);
   --color-foreground: var(--foreground);
@@ -29,29 +203,11 @@
   --font-display: var(--font-bricolage);
 }
 
-/* Warm neutrals replace Tailwind's cool grays everywhere gray-* is used. */
-@theme {
-  --color-gray-50: #faf7f0;
-  --color-gray-100: #f2ede2;
-  --color-gray-200: #e6dfd2;
-  --color-gray-300: #d5ccba;
-  --color-gray-400: #aaa293;
-  --color-gray-500: #7a766c;
-  --color-gray-600: #5e5a50;
-  --color-gray-700: #44403a;
-  --color-gray-800: #2c2924;
-  --color-gray-900: #1c1b18;
-  --radius-md: 0.75rem;
-  --radius-lg: 1rem;
-  --radius-xl: 1.25rem;
-  --radius-2xl: 1.75rem;
-}
-
 @utility card-shadow {
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.9),
-    0 1px 2px rgb(60 40 10 / 0.05),
-    0 12px 28px -16px rgb(60 40 10 / 0.18);
+    inset 0 1px 0 var(--edge),
+    0 1px 2px var(--drop-1),
+    0 12px 28px -16px var(--drop-2);
 }
 
 @utility btn-shine {
@@ -64,8 +220,8 @@
 body {
   color: var(--foreground);
   background:
-    radial-gradient(52rem 34rem at 100% -8%, color-mix(in oklab, var(--brand-accent) 13%, transparent), transparent 62%),
-    radial-gradient(46rem 34rem at -10% 108%, color-mix(in oklab, var(--brand-primary) 9%, transparent), transparent 62%),
+    radial-gradient(52rem 34rem at 100% -8%, color-mix(in oklab, var(--brand-accent) var(--glow-a), transparent), transparent 62%),
+    radial-gradient(46rem 34rem at -10% 108%, color-mix(in oklab, var(--brand-primary) var(--glow-b), transparent), transparent 62%),
     var(--background);
   background-attachment: fixed;
 }
@@ -79,4 +235,36 @@ h3 {
 
 ::selection {
   background: color-mix(in oklab, var(--brand-accent) 35%, transparent);
+}
+
+/* React Flow ships light-only chrome; map it onto the theme tokens. */
+.react-flow__minimap {
+  background-color: var(--surface) !important;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  overflow: hidden;
+}
+.react-flow__minimap-mask {
+  fill: color-mix(in oklab, var(--background) 72%, transparent);
+}
+.react-flow__minimap-node {
+  fill: var(--gray-300);
+  stroke: none;
+}
+.react-flow__controls {
+  border-radius: 0.75rem;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  box-shadow: none;
+}
+.react-flow__controls-button {
+  background: var(--surface);
+  color: var(--foreground);
+  border-bottom: 1px solid var(--border);
+}
+.react-flow__controls-button:hover {
+  background: var(--gray-100);
+}
+.react-flow__controls-button svg {
+  fill: currentColor;
 }

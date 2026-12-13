@@ -8,6 +8,9 @@ const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 const bricolage = Bricolage_Grotesque({ variable: "--font-bricolage", subsets: ["latin"] });
 
+/** Applies the saved colour theme before first paint (also accepts ?theme=midnight|graphite|light to preview). */
+const themeScript = `(function(){try{var ok=["light","midnight","graphite"];var q=new URLSearchParams(location.search).get("theme");if(q&&ok.indexOf(q)>-1)localStorage.setItem("theme",q);var t=localStorage.getItem("theme");if(t&&t!=="light"&&ok.indexOf(t)>-1)document.documentElement.dataset.theme=t}catch(e){}})()`;
+
 export async function generateMetadata(): Promise<Metadata> {
   const wl = await getWhitelabel();
   const name = wl?.name ?? "Brix Connect";
@@ -22,8 +25,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const wl = await getWhitelabel();
   const css = brandCss(wl?.colors);
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} ${bricolage.variable} h-full antialiased`}>
-      <head>{css ? <style>{css}</style> : null}</head>
+    <html lang="en" suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable} ${bricolage.variable} h-full antialiased`}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        {css ? <style>{css}</style> : null}
+      </head>
       <body className="min-h-full font-sans">{children}</body>
     </html>
   );

@@ -5,6 +5,7 @@ import type { Session } from "@/lib/auth";
 import { stopImpersonating } from "@/app/session-actions";
 import { MobileNav } from "./mobile-nav";
 import { SideNav } from "./side-nav";
+import { ThemeSwitcher } from "./theme-switcher";
 
 /** Sidebar + top bar used by both the client app and the reseller admin panel. */
 export function Shell({
@@ -43,14 +44,17 @@ export function Shell({
       >
         Skip to content
       </a>
-      <aside className="sticky top-3 m-3 mr-0 hidden h-[calc(100vh-1.5rem)] w-60 shrink-0 flex-col overflow-hidden rounded-3xl bg-ink p-4 text-white shadow-[0_24px_48px_-24px_rgb(10_8_30/0.6)] md:flex">
+      <aside className="sticky top-3 m-3 mr-0 hidden ring-1 ring-white/10 h-[calc(100vh-1.5rem)] w-60 shrink-0 flex-col overflow-hidden rounded-3xl bg-ink p-4 text-white shadow-[0_24px_48px_-24px_rgb(10_8_30/0.6)] md:flex">
         <span aria-hidden="true" className="pointer-events-none absolute -left-16 -top-16 size-56 rounded-full bg-accent/25 blur-3xl" />
         <div className="relative mb-5">{brand}</div>
         <div className="relative flex-1 overflow-y-auto">
           {sidebarTop}
           <SideNav items={nav} />
         </div>
-        <div className="relative mt-3 flex items-center gap-2 border-t border-white/10 pt-3 text-xs text-white/60">
+        <div className="relative mt-3 border-t border-white/10 pt-3">
+          <ThemeSwitcher className="mb-3 px-1" />
+        </div>
+        <div className="relative flex items-center gap-2 text-xs text-white/60">
           <span className="grid size-7 shrink-0 place-items-center rounded-full bg-white/10 font-medium text-white">
             {(session.user.name || session.user.email).slice(0, 1).toUpperCase()}
           </span>
@@ -84,6 +88,7 @@ export function Shell({
           </div>
           <div className="flex shrink-0 items-center gap-4 text-sm">
             {topRight}
+            <ThemeSwitcher className="md:hidden" />
             <form action="/logout" method="post" className="md:hidden">
               <button className="text-muted hover:text-foreground">Log out</button>
             </form>

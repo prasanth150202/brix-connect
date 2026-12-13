@@ -60,20 +60,20 @@ export function MessagesChart({ data }: { data: Day[] }) {
         <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full min-w-[400px]" role="img" aria-label="Messages per day for the last 14 days: received, bot replies and agent replies">
           {ticks.map((t) => (
             <g key={t}>
-              <line x1={m.left} x2={m.left + iw} y1={y(t)} y2={y(t)} stroke="#ececea" strokeWidth={1} />
-              <text x={m.left - 8} y={y(t)} dy="0.32em" textAnchor="end" fontSize={12} fill="#6b7280">
+              <line x1={m.left} x2={m.left + iw} y1={y(t)} y2={y(t)} stroke="var(--border)" strokeWidth={1} />
+              <text x={m.left - 8} y={y(t)} dy="0.32em" textAnchor="end" fontSize={12} fill="var(--muted)">
                 {t}
               </text>
             </g>
           ))}
           {data.map((d, i) =>
             i % 2 === last % 2 ? (
-              <text key={d.day} x={x(i)} y={H - 8} textAnchor="middle" fontSize={12} fill="#6b7280">
+              <text key={d.day} x={x(i)} y={H - 8} textAnchor="middle" fontSize={12} fill="var(--muted)">
                 {fmtDay(d.day)}
               </text>
             ) : null,
           )}
-          {hover !== null ? <line x1={x(hover)} x2={x(hover)} y1={m.top} y2={m.top + ih} stroke="#9ca3af" strokeWidth={1} /> : null}
+          {hover !== null ? <line x1={x(hover)} x2={x(hover)} y1={m.top} y2={m.top + ih} stroke="var(--gray-400)" strokeWidth={1} /> : null}
           {SERIES.map((s) => (
             <polyline
               key={s.key}
@@ -88,7 +88,7 @@ export function MessagesChart({ data }: { data: Day[] }) {
           {SERIES.map((s) => {
             const i = hover ?? last;
             const v = data[i]?.[s.key] ?? 0;
-            return <circle key={s.key} cx={x(i)} cy={y(v)} r={4} fill={s.color} stroke="#ffffff" strokeWidth={2} />;
+            return <circle key={s.key} cx={x(i)} cy={y(v)} r={4} fill={s.color} stroke="var(--surface)" strokeWidth={2} />;
           })}
           {/* Hit targets: a full-height column per day, wider than any mark. */}
           {data.map((d, i) => (
