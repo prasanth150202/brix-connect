@@ -8,6 +8,7 @@ export const PLAN_FEATURES = [
   { id: "broadcasts", label: "Broadcasts" },
   { id: "sequences", label: "Drip sequences" },
   { id: "automations", label: "Triggers & actions" },
+  { id: "ecommerce", label: "Product catalog & orders" },
 ] as const;
 
 export type PlanFeature = (typeof PLAN_FEATURES)[number]["id"];

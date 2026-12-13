@@ -61,7 +61,7 @@ export function PlanForm({ plan }: { plan: Plan | null }) {
           <Input name="members" type="number" min={1} defaultValue={l?.members ?? ""} />
         </Field>
       </div>
-      <div className="grid gap-3 sm:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-3">
         {PLAN_FEATURES.map((feature) => (
           <Checkbox key={feature.id} name={feature.id} defaultChecked={f[feature.id]} label={feature.label} />
         ))}
