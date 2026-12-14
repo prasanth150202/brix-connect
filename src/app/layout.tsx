@@ -9,7 +9,7 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 const bricolage = Bricolage_Grotesque({ variable: "--font-bricolage", subsets: ["latin"] });
 
 /** Graphite is the default (set on <html> below); this applies a saved choice before first paint (also accepts ?theme=graphite|light to preview). */
-const themeScript = `(function(){try{var ok=["light","graphite"];var q=new URLSearchParams(location.search).get("theme");if(q&&ok.indexOf(q)>-1)localStorage.setItem("theme",q);var t=localStorage.getItem("theme");if(t&&ok.indexOf(t)>-1)document.documentElement.dataset.theme=t}catch(e){}})()`;
+const themeScript = `(function(){try{var ok=["light","graphite"];var q=new URLSearchParams(location.search).get("theme");if(q&&ok.indexOf(q)>-1)localStorage.setItem("theme",q);var t=localStorage.getItem("theme");if(t&&ok.indexOf(t)>-1)document.documentElement.dataset.theme=t;if(localStorage.getItem("sidebar")==="collapsed")document.documentElement.dataset.sidebar="collapsed"}catch(e){}})()`;
 
 export async function generateMetadata(): Promise<Metadata> {
   const wl = await getWhitelabel();

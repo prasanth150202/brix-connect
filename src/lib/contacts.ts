@@ -3,6 +3,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { BUILTIN_FIELDS } from "@/lib/flows/types";
 import { emit } from "./automations";
+import { assertWithinLimit, LimitError } from "./billing/entitlements";
 
 type Contact = typeof schema.contacts.$inferSelect;
 
@@ -84,4 +85,73 @@ async function writeFieldRaw(contact: Contact, field: string, value: string | nu
   else fields[field] = value;
   const [c] = await db.update(schema.contacts).set({ fields }).where(eq(schema.contacts.id, contact.id)).returning();
   return c;
+}
+
+export type ContactInput = {
+  channel: Contact["channelType"];
+  /** The contact's id on the channel; for WhatsApp the phone number in digits. */
+  externalId: string;
+  name?: string;
+  email?: string;
+  phone?: string;
+  fields?: Record<string, string | number | boolean | null>;
+  tags?: string[];
+};
+
+export class ContactError extends Error {
+  constructor(
+    public code: "no_channel" | "limit",
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+/**
+ * Create or update a contact from outside the chat (API, CSV import).
+ * Matches on channel + external id. Throws ContactError when the account has no
+ * connected channel of that type or the plan's contact limit is reached.
+ */
+export async function saveContact(
+  workspace: Parameters<typeof assertWithinLimit>[0],
+  d: ContactInput,
+): Promise<{ contact: Contact; created: boolean }> {
+  const [channel] = await db
+    .select()
+    .from(schema.channels)
+    .where(and(eq(schema.channels.workspaceId, workspace.id), eq(schema.channels.type, d.channel), eq(schema.channels.active, true)));
+  if (!channel) throw new ContactError("no_channel", `This bot account has no connected ${d.channel} channel`);
+
+  let [contact] = await db
+    .select()
+    .from(schema.contacts)
+    .where(and(eq(schema.contacts.workspaceId, workspace.id), eq(schema.contacts.channelType, d.channel), eq(schema.contacts.externalId, d.externalId)));
+  const created = !contact;
+  if (!contact) {
+    try {
+      await assertWithinLimit(workspace, "contacts");
+    } catch (e) {
+      if (e instanceof LimitError) throw new ContactError("limit", e.message);
+      throw e;
+    }
+    [contact] = await db
+      .insert(schema.contacts)
+      .values({
+        workspaceId: workspace.id,
+        channelId: channel.id,
+        channelType: d.channel,
+        externalId: d.externalId,
+        name: d.name ?? "",
+        phone: d.channel === "whatsapp" ? `+${d.externalId}` : (d.phone ?? null),
+        email: d.email ?? null,
+      })
+      .returning();
+    await emit(workspace.id, "contact_created", contact.id);
+  } else {
+    if (d.name !== undefined) contact = await writeField(contact, "name", d.name);
+    if (d.email !== undefined) contact = await writeField(contact, "email", d.email);
+  }
+  for (const [k, v] of Object.entries(d.fields ?? {})) contact = await writeField(contact, k, v === null ? null : String(v));
+  for (const t of d.tags ?? []) await addTag(contact, t);
+  return { contact, created };
 }

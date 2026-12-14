@@ -1,7 +1,10 @@
 import Link from "next/link";
+import { and, asc, eq, isNull } from "drizzle-orm";
+import { db, schema } from "@/db";
 import { requireWorkspace } from "@/lib/auth";
 import { getEntitlements } from "@/lib/billing/entitlements";
 import { Shell } from "@/components/shell";
+import { AccountSwitcher, type AccountOption } from "@/components/account-switcher";
 import { Badge } from "@/components/ui";
 
 export default async function WorkspaceLayout({
@@ -15,6 +18,21 @@ export default async function WorkspaceLayout({
   const { session, workspace } = await requireWorkspace(ws);
   const ent = await getEntitlements(workspace);
   const base = `/app/${workspace.id}`;
+  const memberships = await db
+    .select({ id: schema.workspaces.id, name: schema.workspaces.name, active: schema.workspaces.active, role: schema.workspaceMembers.role })
+    .from(schema.workspaceMembers)
+    .innerJoin(schema.workspaces, eq(schema.workspaceMembers.workspaceId, schema.workspaces.id))
+    .where(
+      and(
+        eq(schema.workspaceMembers.userId, session.user.id),
+        eq(schema.workspaces.whitelabelId, session.whitelabel.id),
+        isNull(schema.workspaces.deletedAt),
+      ),
+    )
+    .orderBy(asc(schema.workspaces.name))
+    .limit(50);
+  const current: AccountOption = { id: workspace.id, name: workspace.name, active: workspace.active, role: memberships.find((m) => m.id === workspace.id)?.role ?? "admin" };
+  const accounts: AccountOption[] = memberships.some((m) => m.id === workspace.id) ? memberships : [current, ...memberships];
 
   const nav = [
     { href: `${base}/dashboard`, label: "Analytics" },
@@ -36,12 +54,7 @@ export default async function WorkspaceLayout({
     <Shell
       session={session}
       nav={nav}
-      sidebarTop={
-        <Link href="/app" className="mb-4 block rounded-2xl bg-white/8 px-3.5 py-2.5 ring-1 ring-white/10 transition hover:bg-white/12">
-          <span className="block truncate text-sm font-medium text-white">{workspace.name}</span>
-          <span className="text-xs text-white/50">Switch account ⇄</span>
-        </Link>
-      }
+      sidebarTop={<AccountSwitcher current={current} accounts={accounts} />}
     >
       {!ent.ok && workspace.active ? (
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-800 ring-1 ring-red-200">

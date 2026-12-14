@@ -26,7 +26,7 @@ export const NODE_META: Record<NodeType, { label: string; color: string; hint: s
   checkout: { label: "Place order", color: "#65a30d", hint: "Turn the contact's cart into an order" },
 };
 
-const handleClass = "!size-3 !border-2 !border-surface !bg-gray-400";
+const handleClass = "!size-3.5 !border-2 !border-surface !bg-gray-400";
 
 function Card({ type, selected, children, target = true }: { type: NodeType; selected: boolean; children: ReactNode; target?: boolean }) {
   const meta = NODE_META[type];
@@ -47,9 +47,9 @@ function Card({ type, selected, children, target = true }: { type: NodeType; sel
 /** An output with its own handle on the right edge. */
 function Output({ id, label, tone = "#6b7280" }: { id: string; label: string; tone?: string }) {
   return (
-    <div className="relative flex items-center justify-end gap-2 rounded-md bg-gray-50 px-2 py-1.5 pr-3 font-medium" style={{ color: tone }}>
+    <div className="relative flex items-center justify-end gap-2 rounded-lg bg-gray-50 px-2.5 py-1.5 font-medium" style={{ color: tone }}>
       {label}
-      <Handle type="source" position={Position.Right} id={id} className={handleClass} style={{ right: -14, background: tone }} />
+      <Handle type="source" position={Position.Right} id={id} className={handleClass} style={{ right: -20, background: tone }} />
     </div>
   );
 }
