@@ -19,6 +19,7 @@ export default async function ToolsPage({ params }: { params: Promise<{ ws: stri
     { title: "AI replies", description: "Answer questions with AI trained on your business information.", href: `${base}/ai` },
     { title: "Website chat", description: "Embed a chat widget on your website.", href: `${base}/settings` },
     { title: "Triggers & actions", description: "Run actions automatically when events happen (tag added, field changed, stage moved…).", href: `${base}/automations` },
+    { title: "Store", description: "Sell products in chat: catalog, carts, orders and payments you mark by hand.", href: `${base}/store` },
     { title: "Pipelines", description: "Track contacts through stages on a drag-and-drop board.", href: `${base}/pipelines` },
     ...(session.whitelabel.templateStoreEnabled
       ? [{ title: "Template store", description: "Install ready-made flows, or share yours.", href: `${base}/templates` }]

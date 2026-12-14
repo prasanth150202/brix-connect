@@ -15,6 +15,8 @@ export type Refs = {
   flows: { id: number; name: string }[];
   pipelines: { id: number; name: string; stages: { id: string; name: string }[] }[];
   calendars: { id: number; name: string }[];
+  /** Present only when the plan includes the store: unlocks the product and order steps. */
+  store?: { categories: { id: number; name: string }[] };
 };
 
 function Label({ text, children, hint }: { text: string; children: ReactNode; hint?: string }) {
@@ -67,6 +69,8 @@ export function NodePanel(props: {
         {node.type === "delay" ? <DelayFields node={node} onChange={props.onChange} /> : null}
         {node.type === "ai" ? <AiFields node={node} onChange={props.onChange} /> : null}
         {node.type === "booking" ? <BookingFields node={node} calendars={props.refs.calendars} onChange={props.onChange} /> : null}
+        {node.type === "products" ? <ProductsFields node={node} categories={props.refs.store?.categories ?? []} onChange={props.onChange} /> : null}
+        {node.type === "checkout" ? <CheckoutFields node={node} onChange={props.onChange} /> : null}
       </fieldset>
     </aside>
   );
@@ -388,6 +392,50 @@ function BookingFields({
       <Label text="Message" hint="A personal booking link is added below this text. It's valid for 7 days.">
         <textarea className={input} rows={3} value={d.text} onChange={(e) => onChange({ ...d, text: e.target.value })} />
       </Label>
+    </>
+  );
+}
+
+function ProductsFields({
+  node,
+  categories,
+  onChange,
+}: {
+  node: Of<"products">;
+  categories: { id: number; name: string }[];
+  onChange: (d: Of<"products">["data"]) => void;
+}) {
+  const d = node.data;
+  return (
+    <>
+      <Label text="Message before the products" hint="Leave empty to send only the cards. Shows up to 10 products that are on sale and in stock.">
+        <textarea className={input} rows={2} value={d.text} onChange={(e) => onChange({ ...d, text: e.target.value })} />
+      </Label>
+      <Label text="Which products">
+        <select className={input} value={d.categoryId} onChange={(e) => onChange({ ...d, categoryId: Number(e.target.value) })}>
+          <option value={0}>Everything</option>
+          {categories.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+      </Label>
+      <p className="text-[11px] text-gray-500">
+        Each card has an “Add to cart” button. Cart buttons work on their own: you don&apos;t need to connect them to anything.
+      </p>
+    </>
+  );
+}
+
+function CheckoutFields({ node, onChange }: { node: Of<"checkout">; onChange: (d: Of<"checkout">["data"]) => void }) {
+  const d = node.data;
+  return (
+    <>
+      <Label text="Note on the order (optional)" hint="Shown to your team on the order, e.g. “Deliver to {{address}}”. Ask for the address in an earlier question step.">
+        <textarea className={input} rows={3} value={d.note} onChange={(e) => onChange({ ...d, note: e.target.value })} />
+      </Label>
+      <p className="text-[11px] text-gray-500">If the cart is empty or an item sold out, the customer is told and the flow carries on.</p>
     </>
   );
 }

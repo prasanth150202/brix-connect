@@ -1,7 +1,9 @@
+import { sql } from "drizzle-orm";
 import {
   bigserial,
   bigint,
   boolean,
+  check,
   index,
   integer,
   jsonb,
@@ -233,6 +235,11 @@ export const workspaces = pgTable(
     timezone: text("timezone").notNull().default("UTC"),
     country: text("country"),
     brandColor: text("brand_color"),
+    /** Store settings (used by the product catalog and orders). Prices are stored in the currency's smallest unit. */
+    currency: text("currency").notNull().default("INR"),
+    shippingFlatMinor: bigint("shipping_flat_minor", { mode: "number" }).notNull().default(0),
+    /** Last order number handed out; incremented atomically at checkout. */
+    orderCounter: integer("order_counter").notNull().default(0),
     /** When on, the bot only replies to workspace members. */
     devMode: boolean("dev_mode").notNull().default(false),
     apiKey: text("api_key").notNull(),
@@ -827,7 +834,10 @@ export type WebhookEvent =
   | "field.changed"
   | "conversation.handed_over"
   | "booking.created"
-  | "booking.cancelled";
+  | "booking.cancelled"
+  | "order.created"
+  | "order.paid"
+  | "order.updated";
 
 export const webhookEndpoints = pgTable("webhook_endpoints", {
   id: bigserial("id", { mode: "number" }).primaryKey(),
@@ -933,3 +943,122 @@ export const keywordTriggers = pgTable("keyword_triggers", {
   active: boolean("active").notNull().default(true),
   createdAt: createdAt(),
 });
+
+/* ------------------------------------------------------------------ */
+/* Store: products, carts, orders                                      */
+/* ------------------------------------------------------------------ */
+
+export const productCategories = pgTable(
+  "product_categories",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    workspaceId: bigint("workspace_id", { mode: "number" })
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("product_categories_ws_name_uq").on(t.workspaceId, t.name)],
+);
+
+export const products = pgTable(
+  "products",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    workspaceId: bigint("workspace_id", { mode: "number" })
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    categoryId: bigint("category_id", { mode: "number" }).references(() => productCategories.id, { onDelete: "set null" }),
+    name: text("name").notNull(),
+    shortDescription: text("short_description"),
+    imageUrl: text("image_url"),
+    priceMinor: bigint("price_minor", { mode: "number" }).notNull(),
+    /** When set and lower than the price, this is what customers pay. */
+    salePriceMinor: bigint("sale_price_minor", { mode: "number" }),
+    /** null = stock is not tracked. Otherwise the database refuses to let it go below zero. */
+    stock: integer("stock"),
+    active: boolean("active").notNull().default(true),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  },
+  (t) => [
+    index("products_ws_idx").on(t.workspaceId, t.active),
+    check("products_stock_nonneg", sql`${t.stock} is null or ${t.stock} >= 0`),
+    check("products_price_nonneg", sql`${t.priceMinor} >= 0`),
+  ],
+);
+
+/** One open cart per contact. */
+export const carts = pgTable(
+  "carts",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    workspaceId: bigint("workspace_id", { mode: "number" })
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    contactId: bigint("contact_id", { mode: "number" })
+      .notNull()
+      .references(() => contacts.id, { onDelete: "cascade" }),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("carts_contact_uq").on(t.contactId)],
+);
+
+export const cartItems = pgTable(
+  "cart_items",
+  {
+    cartId: bigint("cart_id", { mode: "number" })
+      .notNull()
+      .references(() => carts.id, { onDelete: "cascade" }),
+    productId: bigint("product_id", { mode: "number" })
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    quantity: integer("quantity").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.cartId, t.productId] }), check("cart_items_qty_positive", sql`${t.quantity} > 0`)],
+);
+
+export const orderStatus = pgEnum("order_status", ["pending", "processing", "shipped", "completed", "cancelled"]);
+
+export const orders = pgTable(
+  "orders",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    workspaceId: bigint("workspace_id", { mode: "number" })
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    contactId: bigint("contact_id", { mode: "number" }).references(() => contacts.id, { onDelete: "set null" }),
+    /** Human-facing number, unique per bot account. */
+    number: integer("number").notNull(),
+    currency: text("currency").notNull(),
+    subtotalMinor: bigint("subtotal_minor", { mode: "number" }).notNull(),
+    shippingMinor: bigint("shipping_minor", { mode: "number" }).notNull().default(0),
+    discountMinor: bigint("discount_minor", { mode: "number" }).notNull().default(0),
+    totalMinor: bigint("total_minor", { mode: "number" }).notNull(),
+    status: orderStatus("status").notNull().default("pending"),
+    /** Payment is tracked apart from fulfilment: set when the order is marked paid. */
+    paidAt: timestamp("paid_at", { withTimezone: true }),
+    note: text("note"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("orders_ws_number_uq").on(t.workspaceId, t.number), index("orders_contact_idx").on(t.contactId)],
+);
+
+/** Lines copy name and price at checkout so later catalog edits never rewrite history. */
+export const orderItems = pgTable(
+  "order_items",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    orderId: bigint("order_id", { mode: "number" })
+      .notNull()
+      .references(() => orders.id, { onDelete: "cascade" }),
+    productId: bigint("product_id", { mode: "number" }).references(() => products.id, { onDelete: "set null" }),
+    name: text("name").notNull(),
+    unitPriceMinor: bigint("unit_price_minor", { mode: "number" }).notNull(),
+    quantity: integer("quantity").notNull(),
+  },
+  (t) => [index("order_items_order_idx").on(t.orderId)],
+);

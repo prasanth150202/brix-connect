@@ -22,6 +22,8 @@ export const NODE_META: Record<NodeType, { label: string; color: string; hint: s
   delay: { label: "Wait", color: "#475569", hint: "Pause, then continue later" },
   ai: { label: "AI reply", color: "#0d9488", hint: "Answer with the AI Center's assistant" },
   booking: { label: "Booking link", color: "#0891b2", hint: "Send a personal link to book an appointment" },
+  products: { label: "Show products", color: "#ea580c", hint: "Product cards with an Add to cart button" },
+  checkout: { label: "Place order", color: "#65a30d", hint: "Turn the contact's cart into an order" },
 };
 
 const handleClass = "!size-3 !border-2 !border-surface !bg-gray-400";
@@ -195,7 +197,29 @@ function BookingNode({ data, selected }: NodeProps<Node<Extract<FlowNode, { type
   );
 }
 
+function ProductsNode({ data, selected }: NodeProps<Node<Extract<FlowNode, { type: "products" }>["data"], "products">>) {
+  return (
+    <Card type="products" selected={selected}>
+      <p className="whitespace-pre-wrap text-gray-800">{clip(data.text)}</p>
+      <p className="text-gray-500">+ up to 10 product cards{data.categoryId ? " from one category" : ""}</p>
+      <Output id="next" label="After sending" />
+    </Card>
+  );
+}
+
+function CheckoutNode({ data, selected }: NodeProps<Node<Extract<FlowNode, { type: "checkout" }>["data"], "checkout">>) {
+  return (
+    <Card type="checkout" selected={selected}>
+      <p className="text-gray-700">Places the order for the cart and thanks the customer.</p>
+      {data.note ? <p className="whitespace-pre-wrap rounded-md bg-lime-50 px-2 py-1.5 text-gray-800">{clip(data.note)}</p> : null}
+      <Output id="next" label="After ordering" />
+    </Card>
+  );
+}
+
 export const nodeTypes = {
+  bx_products: ProductsNode,
+  bx_checkout: CheckoutNode,
   bx_booking: BookingNode,
   bx_delay: DelayNode,
   bx_ai: AiNode,

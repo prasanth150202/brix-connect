@@ -18,6 +18,9 @@ export const WEBHOOK_EVENTS: { id: schema.WebhookEvent; label: string }[] = [
   { id: "conversation.handed_over", label: "Chat handed to a human" },
   { id: "booking.created", label: "Appointment booked" },
   { id: "booking.cancelled", label: "Appointment cancelled" },
+  { id: "order.created", label: "Order placed" },
+  { id: "order.paid", label: "Order paid" },
+  { id: "order.updated", label: "Order status or discount changed" },
 ];
 
 type Contact = typeof schema.contacts.$inferSelect;

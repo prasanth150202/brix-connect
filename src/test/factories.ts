@@ -72,3 +72,20 @@ export async function signIn(host: string, userId: number, opts: { impersonatorU
 export function anonymous(host: string) {
   setRequest({ host });
 }
+
+/** A contact on a (not necessarily connected) WhatsApp channel type. */
+export async function makeContact(workspaceId: number, over: Partial<typeof schema.contacts.$inferInsert> = {}) {
+  const [c] = await db
+    .insert(schema.contacts)
+    .values({ workspaceId, channelType: "whatsapp", externalId: `91${uniq()}`, name: "Test", ...over })
+    .returning();
+  return c;
+}
+
+export async function makeProduct(workspaceId: number, over: Partial<typeof schema.products.$inferInsert> = {}) {
+  const [p] = await db
+    .insert(schema.products)
+    .values({ workspaceId, name: `Product ${uniq()}`, priceMinor: 10_000, ...over })
+    .returning();
+  return p;
+}
