@@ -5,7 +5,9 @@ import { isIP } from "node:net";
 import { and, arrayContains, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { decrypt } from "./crypto";
+import { isPrivateAddress } from "./ip-guard";
 import { schedule } from "./jobs";
+import { safePost } from "./safe-post";
 
 export const WEBHOOK_EVENTS: { id: schema.WebhookEvent; label: string }[] = [
   { id: "contact.created", label: "New contact" },
@@ -81,27 +83,6 @@ export async function dispatchWebhook(workspaceId: number, event: schema.Webhook
 
 /* ---------------- Delivery ---------------- */
 
-function isPrivateAddress(ip: string): boolean {
-  if (isIP(ip) === 6) {
-    const v = ip.toLowerCase();
-    if (v === "::1" || v === "::") return true;
-    if (v.startsWith("fc") || v.startsWith("fd") || v.startsWith("fe80")) return true;
-    if (v.startsWith("::ffff:")) return isPrivateAddress(v.slice(7));
-    return false;
-  }
-  const [a, b] = ip.split(".").map(Number);
-  return (
-    a === 10 ||
-    a === 127 ||
-    a === 0 ||
-    (a === 169 && b === 254) ||
-    (a === 172 && b >= 16 && b <= 31) ||
-    (a === 192 && b === 168) ||
-    (a === 100 && b >= 64 && b <= 127) ||
-    a >= 224
-  );
-}
-
 /**
  * Webhook URLs come from customers: in production only public https hosts are allowed,
  * so a webhook can't be used to reach internal services.
@@ -130,22 +111,21 @@ export async function deliverWebhook(payload: { endpointId: number; body: Record
   let status: string;
   try {
     const url = await assertDeliverableUrl(ep.url);
-    const res = await fetch(url, {
-      method: "POST",
-      redirect: "manual",
-      headers: {
+    const code = await safePost(
+      url,
+      {
         "content-type": "application/json",
         "user-agent": "BrixConnect-Webhooks/1",
         "x-brix-event": String(payload.body.event),
         "x-brix-delivery": String(payload.body.id),
         "x-brix-signature": `t=${timestamp},v1=${signature}`,
       },
-      body: json,
-      signal: AbortSignal.timeout(10_000),
-    });
-    status = `${res.status}`;
+      json,
+      { timeoutMs: 10_000, allowPrivate: process.env.NODE_ENV !== "production" },
+    );
+    status = `${code}`;
     await db.update(schema.webhookEndpoints).set({ lastStatus: status, lastDeliveryAt: new Date() }).where(eq(schema.webhookEndpoints.id, ep.id));
-    if (!res.ok) throw new Error(`Endpoint answered ${res.status}`);
+    if (code < 200 || code >= 300) throw new Error(`Endpoint answered ${code}`);
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     await db.update(schema.webhookEndpoints).set({ lastStatus: msg.slice(0, 200), lastDeliveryAt: new Date() }).where(eq(schema.webhookEndpoints.id, ep.id));

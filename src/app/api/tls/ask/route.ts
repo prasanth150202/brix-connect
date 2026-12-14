@@ -1,6 +1,7 @@
 import { and, eq, isNotNull } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 import { db, schema } from "@/db";
+import { publicBaseUrl } from "@/lib/env";
 
 /**
  * Caddy's on-demand TLS asks here before getting a certificate for a hostname.
@@ -9,7 +10,7 @@ import { db, schema } from "@/db";
 export async function GET(request: NextRequest) {
   const host = (request.nextUrl.searchParams.get("domain") ?? "").toLowerCase();
   if (!host) return new Response("missing domain", { status: 400 });
-  const platformHost = process.env.PUBLIC_BASE_URL ? new URL(process.env.PUBLIC_BASE_URL).hostname : null;
+  const platformHost = publicBaseUrl() ? new URL(publicBaseUrl()!).hostname : null;
   if (host === platformHost) return new Response("ok");
   const [d] = await db
     .select({ host: schema.domains.host })

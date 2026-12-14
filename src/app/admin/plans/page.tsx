@@ -4,6 +4,7 @@ import { db, schema } from "@/db";
 import { requireAdmin } from "@/lib/auth";
 import { planUsageCounts } from "@/lib/billing/entitlements";
 import { limitLabel, money } from "@/lib/billing/format";
+import { PLAN_FEATURES } from "@/lib/billing/plan-features";
 import { Badge, Card, PageHeader } from "@/components/ui";
 import { setPlanActive } from "../billing-actions";
 import { PlanForm } from "./plan-form";
@@ -44,9 +45,8 @@ export default async function PlansPage() {
             </summary>
             <p className="mt-2 text-sm text-muted">
               Contacts {lim(p.limits.contacts)} · Channels {lim(p.limits.channels)} · Team {lim(p.limits.members)} ·{" "}
-              {Object.entries(p.features)
-                .filter(([, on]) => on)
-                .map(([k]) => ({ ai: "AI", broadcasts: "Broadcasts", sequences: "Sequences", automations: "Automations" })[k])
+              {PLAN_FEATURES.filter((f) => p.features[f.id])
+                .map((f) => f.label)
                 .join(", ") || "No extras"}
             </p>
             <div className="mt-4 border-t border-border pt-4">

@@ -13,6 +13,7 @@
     "db:seed": "tsx --env-file=.env.local scripts/seed.mts",
     "db:studio": "drizzle-kit studio",
     "typecheck": "tsc --noEmit",
+    "test": "tsx --test",
     "db:migrate:prod": "node scripts/migrate.mjs"
   },
   "dependencies": {

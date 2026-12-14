@@ -14,6 +14,13 @@ export async function requestHost(): Promise<string> {
   return raw.split(",")[0].trim().split(":")[0].toLowerCase();
 }
 
+/** Origin the browser used to reach us: https in production, http plus the dev port otherwise. */
+export async function requestOrigin(): Promise<string> {
+  const host = await requestHost();
+  if (process.env.NODE_ENV === "production") return `https://${host}`;
+  return `http://${host}:${process.env.PORT ?? "3000"}`;
+}
+
 /**
  * Resolve the white-label (reseller) serving this request from its host name.
  * In development, unknown hosts fall back to DEFAULT_WHITELABEL_SLUG so plain

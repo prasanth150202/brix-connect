@@ -4,6 +4,7 @@ import { db, schema } from "@/db";
 import { canManage, requireWorkspace } from "@/lib/auth";
 import { getEntitlements, usage } from "@/lib/billing/entitlements";
 import { limitLabel, limitPhrase, money, STATUS_LABEL } from "@/lib/billing/format";
+import { PLAN_FEATURES } from "@/lib/billing/plan-features";
 import { Badge, Card, PageHeader } from "@/components/ui";
 import { CancelButton, ChoosePlanButton } from "./buttons";
 
@@ -114,10 +115,9 @@ export default async function BillingPage({ params }: { params: Promise<{ ws: st
                 <li>{limitPhrase(p.limits.contacts, "contact", "contacts")}</li>
                 <li>{limitPhrase(p.limits.channels, "channel", "channels")}</li>
                 <li>{limitPhrase(p.limits.members, "team member", "team members")}</li>
-                {p.features.ai ? <li>AI replies</li> : null}
-                {p.features.broadcasts ? <li>Broadcasts</li> : null}
-                {p.features.sequences ? <li>Drip sequences</li> : null}
-                {p.features.automations ? <li>Triggers &amp; actions</li> : null}
+                {PLAN_FEATURES.filter((f) => p.features[f.id]).map((f) => (
+                  <li key={f.id}>{f.label}</li>
+                ))}
                 {p.trialDays ? <li className="text-green-700">{p.trialDays}-day free trial</li> : null}
               </ul>
               <div className="mt-4">

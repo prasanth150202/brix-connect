@@ -5,20 +5,11 @@ import { redirect } from "next/navigation";
 import { and, eq, ilike, or } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
-import { canManage, requireWorkspace } from "@/lib/auth";
+import { requireManager, requireMember, requireWorkspace } from "@/lib/auth";
 import { moveContactToStage } from "@/lib/pipelines";
 
 /** Agents can work the board; only owners/admins change its structure. */
-async function member(wsId: string) {
-  const access = await requireWorkspace(wsId);
-  if (access.role === "viewer") throw new Error("Read-only access");
-  return access;
-}
-async function manager(wsId: string) {
-  const access = await requireWorkspace(wsId);
-  if (!canManage(access.role)) throw new Error("You don't have permission to change pipelines.");
-  return access;
-}
+const manager = (wsId: string) => requireManager(wsId, "change pipelines");
 
 const DEFAULT_STAGES = ["New", "Contacted", "Qualified", "Won", "Lost"];
 const stageId = () => crypto.randomUUID().slice(0, 8);
@@ -79,14 +70,14 @@ export async function deletePipeline(wsId: string, pipelineId: number) {
 }
 
 export async function moveCard(wsId: string, pipelineId: number, contactId: number, toStage: string): Promise<{ error?: string }> {
-  const { workspace } = await member(wsId);
+  const { workspace } = await requireMember(wsId);
   const ok = await moveContactToStage(workspace.id, contactId, pipelineId, toStage);
   revalidatePath(`/app/${workspace.id}/pipelines/${pipelineId}`);
   return ok ? {} : { error: "That stage no longer exists." };
 }
 
 export async function addContactToPipeline(wsId: string, pipelineId: number, contactId: number): Promise<{ error?: string }> {
-  const { workspace } = await member(wsId);
+  const { workspace } = await requireMember(wsId);
   const p = await ownPipeline(workspace.id, pipelineId);
   const [contact] = await db
     .select({ id: schema.contacts.id })
@@ -104,7 +95,7 @@ export async function addContactToPipeline(wsId: string, pipelineId: number, con
 }
 
 export async function updateCard(wsId: string, cardId: number, value: number | null, note: string) {
-  const { workspace } = await member(wsId);
+  const { workspace } = await requireMember(wsId);
   const [card] = await db
     .select({ id: schema.pipelineCards.id, pipelineId: schema.pipelineCards.pipelineId })
     .from(schema.pipelineCards)
@@ -117,7 +108,7 @@ export async function updateCard(wsId: string, cardId: number, value: number | n
 }
 
 export async function removeCard(wsId: string, cardId: number) {
-  const { workspace } = await member(wsId);
+  const { workspace } = await requireMember(wsId);
   const [card] = await db
     .select({ id: schema.pipelineCards.id, pipelineId: schema.pipelineCards.pipelineId })
     .from(schema.pipelineCards)

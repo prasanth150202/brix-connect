@@ -3,7 +3,7 @@ import Link from "next/link";
 import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { canManage, requireWorkspace } from "@/lib/auth";
-import { requestHost } from "@/lib/tenant";
+import { requestOrigin } from "@/lib/tenant";
 import { Badge, Card, PageHeader } from "@/components/ui";
 import { deleteEntryPoint } from "./actions";
 import { CopyButton, EntryPointForm } from "./forms";
@@ -33,8 +33,7 @@ export default async function EntryPointsPage({ params }: { params: Promise<{ ws
       .where(and(eq(schema.flows.workspaceId, workspace.id), isNull(schema.flows.deletedAt)))
       .orderBy(asc(schema.flows.name)),
   ]);
-  const host = await requestHost();
-  const origin = `${process.env.NODE_ENV === "production" ? "https" : "http"}://${host}${process.env.NODE_ENV === "production" ? "" : ":" + (process.env.PORT ?? "3000")}`;
+  const origin = await requestOrigin();
 
   return (
     <div className="max-w-4xl space-y-6">

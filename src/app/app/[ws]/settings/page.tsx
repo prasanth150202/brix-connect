@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { canManage, requireWorkspace } from "@/lib/auth";
-import { requestHost } from "@/lib/tenant";
+import { requestOrigin } from "@/lib/tenant";
 import { Button, ButtonLink, Card, Input, PageHeader } from "@/components/ui";
 import { deleteWorkspace, regenerateApiKey, updateWebchatGreeting } from "../../actions";
 import { SettingsForm } from "./settings-form";
@@ -23,8 +23,7 @@ export default async function SettingsPage({ params }: { params: Promise<{ ws: s
       .orderBy(asc(schema.flows.name)),
   ]);
   const webchat = channels.find((c) => c.type === "webchat");
-  const host = await requestHost();
-  const origin = `${process.env.NODE_ENV === "production" ? "https" : "http"}://${host}${process.env.NODE_ENV === "production" ? "" : ":" + (process.env.PORT ?? "3000")}`;
+  const origin = await requestOrigin();
 
   return (
     <div className="max-w-3xl space-y-6">

@@ -4,15 +4,11 @@ import { revalidatePath } from "next/cache";
 import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
-import { canManage, requireWorkspace } from "@/lib/auth";
+import { requireManager } from "@/lib/auth";
 
 export type CommentState = { error?: string; saved?: boolean } | undefined;
 
-async function manager(wsId: string) {
-  const access = await requireWorkspace(wsId);
-  if (!canManage(access.role)) throw new Error("Only owners and admins can manage automations.");
-  return access;
-}
+const manager = (wsId: string) => requireManager(wsId, "manage comment automations");
 
 async function socialChannel(workspaceId: number, channelId: number) {
   const [c] = await db

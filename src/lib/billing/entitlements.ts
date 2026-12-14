@@ -1,6 +1,7 @@
 import "server-only";
 import { and, eq, ne, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { ALL_FEATURES, featureLabel } from "./plan-features";
 
 type Workspace = typeof schema.workspaces.$inferSelect;
 export type Plan = typeof schema.plans.$inferSelect;
@@ -10,7 +11,6 @@ const DAY = 86_400_000;
 export const GRACE_DAYS = 7;
 
 const UNLIMITED: schema.PlanLimits = { contacts: null, channels: null, members: null };
-const ALL_FEATURES: schema.PlanFeatures = { ai: true, broadcasts: true, sequences: true, automations: true };
 
 export type Entitlements = {
   /** false = subscription inactive: the bot is paused (the inbox still works). */
@@ -95,7 +95,7 @@ export async function assertWithinLimit(workspace: Workspace, kind: keyof schema
 export async function assertFeature(workspace: Workspace, feature: keyof schema.PlanFeatures) {
   const ent = await getEntitlements(workspace);
   if (!ent.features[feature]) {
-    const what = { ai: "AI replies", broadcasts: "Broadcasts", sequences: "Drip sequences", automations: "Triggers & actions" }[feature];
+    const what = featureLabel(feature);
     throw new LimitError(`${what} aren't included in your ${ent.plan?.name ?? ""} plan. Upgrade on the Billing page.`);
   }
 }

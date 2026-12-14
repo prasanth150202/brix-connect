@@ -7,9 +7,12 @@ import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { getWhitelabel, type Whitelabel } from "./tenant";
 import { sendMail } from "./mail";
+import { authSecret } from "./env";
 
 const SESSION_COOKIE = "brix_session";
 const SESSION_DAYS = 30;
+/** Support access is short-lived: an impersonated session ends after this long. */
+const IMPERSONATION_HOURS = 4;
 const CODE_TTL_MINUTES = 10;
 const MAX_CODE_ATTEMPTS = 5;
 const MAX_CODES_PER_WINDOW = 5;
@@ -18,15 +21,9 @@ const CODE_WINDOW_MINUTES = 15;
 export type User = typeof schema.users.$inferSelect;
 export type AdminPermissions = schema.AdminPermissions;
 
-function secret(): string {
-  const s = process.env.AUTH_SECRET;
-  if (!s || s.length < 32) throw new Error("AUTH_SECRET must be set (32+ chars)");
-  return s;
-}
-
 const sha256 = (v: string) => createHash("sha256").update(v).digest("hex");
 const codeHash = (wlId: number, email: string, code: string) =>
-  createHmac("sha256", secret()).update(`${wlId}:${email}:${code}`).digest("hex");
+  createHmac("sha256", authSecret()).update(`${wlId}:${email}:${code}`).digest("hex");
 
 export const normalizeEmail = (email: string) => email.trim().toLowerCase();
 
@@ -143,7 +140,9 @@ export async function verifyLoginCode(wl: Whitelabel, rawEmail: string, rawCode:
 
 export async function createSession(userId: number, impersonatorUserId?: number): Promise<void> {
   const token = randomBytes(32).toString("base64url");
-  const expiresAt = new Date(Date.now() + SESSION_DAYS * 86_400_000);
+  const expiresAt = new Date(
+    Date.now() + (impersonatorUserId ? IMPERSONATION_HOURS * 3_600_000 : SESSION_DAYS * 86_400_000),
+  );
   const h = await headers();
   await db.insert(schema.sessions).values({
     tokenHash: sha256(token),
@@ -194,6 +193,21 @@ export const getSession = cache(async (): Promise<Session | null> => {
     .limit(1);
   // A session only counts on the white-label that issued it.
   if (!row || row.user.whitelabelId !== wl.id || row.user.blocked) return null;
+
+  // An impersonated session is only as good as the admin behind it: if they were blocked or
+  // lost the users permission since, the session ends instead of running to its expiry.
+  if (row.session.impersonatorUserId) {
+    const [impersonator] = await db
+      .select({ blocked: schema.users.blocked, admin: schema.whitelabelAdmins })
+      .from(schema.users)
+      .innerJoin(
+        schema.whitelabelAdmins,
+        and(eq(schema.whitelabelAdmins.userId, schema.users.id), eq(schema.whitelabelAdmins.whitelabelId, wl.id)),
+      )
+      .where(eq(schema.users.id, row.session.impersonatorUserId))
+      .limit(1);
+    if (!impersonator || impersonator.blocked || !hasAdminPermission(impersonator.admin, "users")) return null;
+  }
 
   return { user: row.user, whitelabel: wl, impersonatorUserId: row.session.impersonatorUserId };
 });
@@ -288,4 +302,18 @@ export async function isWorkspaceTeam(workspaceId: number): Promise<boolean> {
 
 export function canManage(role: WorkspaceAccess["role"]) {
   return role === "owner" || role === "admin";
+}
+
+/** Server-action guard: owners and admins only. `action` completes "You don't have permission to ...". */
+export async function requireManager(wsId: string, action: string): Promise<WorkspaceAccess> {
+  const access = await requireWorkspace(wsId);
+  if (!canManage(access.role)) throw new Error(`You don't have permission to ${action}.`);
+  return access;
+}
+
+/** Server-action guard: any team role except read-only viewers. */
+export async function requireMember(wsId: string): Promise<WorkspaceAccess> {
+  const access = await requireWorkspace(wsId);
+  if (access.role === "viewer") throw new Error("Read-only access");
+  return access;
 }

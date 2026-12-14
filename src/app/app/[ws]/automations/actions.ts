@@ -5,16 +5,12 @@ import { redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
-import { canManage, requireWorkspace } from "@/lib/auth";
+import { requireManager } from "@/lib/auth";
 import { RULE_EVENTS } from "@/lib/automations";
 import { assertFeature, LimitError } from "@/lib/billing/entitlements";
 import { actionSchema, conditionRuleSchema } from "@/lib/flows/types";
 
-async function manager(wsId: string) {
-  const access = await requireWorkspace(wsId);
-  if (!canManage(access.role)) throw new Error("You don't have permission to edit automations.");
-  return access;
-}
+const manager = (wsId: string) => requireManager(wsId, "edit automations");
 
 export async function createRule(wsId: string): Promise<{ error: string } | undefined> {
   const { workspace } = await manager(wsId);

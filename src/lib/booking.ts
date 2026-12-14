@@ -5,6 +5,7 @@ import { db, schema } from "@/db";
 import { schedule } from "./jobs";
 import { conversationFor, sendOutbound } from "./messages";
 import { contactJson, dispatchWebhook } from "./webhooks";
+import { authSecret } from "./env";
 
 type Calendar = typeof schema.calendars.$inferSelect;
 type Booking = typeof schema.bookings.$inferSelect;
@@ -93,7 +94,7 @@ export async function availableSlots(cal: Calendar): Promise<Slot[]> {
 /* ---------------- Personal booking links ---------------- */
 
 const LINK_DAYS = 7;
-const sign = (data: string) => createHmac("sha256", process.env.AUTH_SECRET!).update(`booking:${data}`).digest("base64url").slice(0, 22);
+const sign = (data: string) => createHmac("sha256", authSecret()).update(`booking:${data}`).digest("base64url").slice(0, 22);
 
 /** A link token tying a booking to a contact. Expires after a week. */
 export function bookingToken(contactId: number, calendarId: number): string {

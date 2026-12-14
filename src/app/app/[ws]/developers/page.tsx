@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { desc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { canManage, requireWorkspace } from "@/lib/auth";
-import { requestHost } from "@/lib/tenant";
+import { requestOrigin } from "@/lib/tenant";
 import { WEBHOOK_EVENTS } from "@/lib/webhooks";
 import { Badge, Card, PageHeader } from "@/components/ui";
 import { regenerateApiKey } from "../../actions";
@@ -32,8 +32,7 @@ export default async function DevelopersPage({ params }: { params: Promise<{ ws:
     .from(schema.webhookEndpoints)
     .where(eq(schema.webhookEndpoints.workspaceId, workspace.id))
     .orderBy(desc(schema.webhookEndpoints.createdAt));
-  const host = await requestHost();
-  const origin = `${process.env.NODE_ENV === "production" ? "https" : "http"}://${host}${process.env.NODE_ENV === "production" ? "" : ":" + (process.env.PORT ?? "3000")}`;
+  const origin = await requestOrigin();
 
   return (
     <div className="max-w-4xl space-y-6">

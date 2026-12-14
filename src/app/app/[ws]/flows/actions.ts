@@ -5,16 +5,12 @@ import { redirect } from "next/navigation";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
-import { canManage, requireWorkspace } from "@/lib/auth";
+import { requireManager } from "@/lib/auth";
 import { cleanEdges, emptyFlowGraph, flowGraphSchema, validateForPublish } from "@/lib/flows/types";
 
 type Result = { ok: true; version?: number } | { ok: false; error: string; problems?: string[] };
 
-async function editable(wsId: string) {
-  const access = await requireWorkspace(wsId);
-  if (!canManage(access.role)) throw new Error("You don't have permission to edit flows.");
-  return access;
-}
+const editable = (wsId: string) => requireManager(wsId, "edit flows");
 
 async function ownFlow(workspaceId: number, flowId: number) {
   const [flow] = await db
