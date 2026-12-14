@@ -3,7 +3,7 @@ import { cache } from "react";
 import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, lt, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { getWhitelabel, type Whitelabel } from "./tenant";
 import { sendMail } from "./mail";
@@ -99,15 +99,18 @@ export async function verifyLoginCode(wl: Whitelabel, rawEmail: string, rawCode:
     .limit(1);
   if (!row || row.attempts >= MAX_CODE_ATTEMPTS) return invalid;
 
+  // Claim one of the code's attempts atomically *before* comparing. Checking `attempts` above
+  // and incrementing after a wrong guess lets any number of parallel guesses all pass the check.
+  const claimed = await db
+    .update(schema.loginCodes)
+    .set({ attempts: sql`${schema.loginCodes.attempts} + 1` })
+    .where(and(eq(schema.loginCodes.id, row.id), lt(schema.loginCodes.attempts, MAX_CODE_ATTEMPTS)))
+    .returning({ id: schema.loginCodes.id });
+  if (claimed.length === 0) return invalid;
+
   const expected = Buffer.from(row.codeHash, "hex");
   const actual = Buffer.from(codeHash(wl.id, email, code), "hex");
-  if (!timingSafeEqual(expected, actual)) {
-    await db
-      .update(schema.loginCodes)
-      .set({ attempts: sql`${schema.loginCodes.attempts} + 1` })
-      .where(eq(schema.loginCodes.id, row.id));
-    return invalid;
-  }
+  if (!timingSafeEqual(expected, actual)) return invalid;
 
   // Consume atomically so a code can't be used twice in parallel.
   const consumed = await db

@@ -2,6 +2,8 @@
 
 This guide takes a fresh server to a running platform with HTTPS, then covers connecting Meta, onboarding resellers, backups and updates. Allow about an hour for the first deployment, plus Meta's app review time.
 
+> **Shortcut:** run `scripts/go-live.sh` from the repository root. It walks through steps 1-6 below (DNS, secrets, SMTP, Meta, start, first white-label), writes `deploy/.env.production` and runs the compose commands. The sections below are the manual version and the reference.
+
 ## What you need
 
 - A Linux server (Ubuntu 22.04+ is fine) with **2 vCPU and 4 GB RAM** to start. The load test handled 2,000 WhatsApp messages in about 11 seconds on one app container using roughly 300 MB of memory, so this size has plenty of headroom.

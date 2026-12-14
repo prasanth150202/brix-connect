@@ -6,7 +6,7 @@ import { and, arrayContains, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { decrypt } from "./crypto";
 import { isPrivateAddress } from "./ip-guard";
-import { schedule } from "./jobs";
+import { PermanentJobError, schedule } from "./jobs";
 import { safePost } from "./safe-post";
 
 export const WEBHOOK_EVENTS: { id: schema.WebhookEvent; label: string }[] = [
@@ -125,7 +125,11 @@ export async function deliverWebhook(payload: { endpointId: number; body: Record
     );
     status = `${code}`;
     await db.update(schema.webhookEndpoints).set({ lastStatus: status, lastDeliveryAt: new Date() }).where(eq(schema.webhookEndpoints.id, ep.id));
-    if (code < 200 || code >= 300) throw new Error(`Endpoint answered ${code}`);
+    if (code >= 200 && code < 300) return;
+    // 4xx (other than "slow down") and redirects mean the endpoint is misconfigured; retrying only adds load.
+    const retryable = code >= 500 || code === 408 || code === 429;
+    const err = `Endpoint answered ${code}`;
+    throw retryable ? new Error(err) : new PermanentJobError(err);
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     await db.update(schema.webhookEndpoints).set({ lastStatus: msg.slice(0, 200), lastDeliveryAt: new Date() }).where(eq(schema.webhookEndpoints.id, ep.id));

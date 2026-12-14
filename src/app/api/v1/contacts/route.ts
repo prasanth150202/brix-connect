@@ -4,6 +4,7 @@ import { z } from "zod";
 import { db, schema } from "@/db";
 import { apiAuth, apiError, readJson } from "@/lib/api";
 import { emit } from "@/lib/automations";
+import { assertWithinLimit, LimitError } from "@/lib/billing/entitlements";
 import { addTag, tagNames, writeField } from "@/lib/contacts";
 import { startFlowById } from "@/lib/engine";
 import { conversationFor } from "@/lib/messages";
@@ -79,6 +80,12 @@ export async function POST(request: NextRequest) {
     .where(and(eq(schema.contacts.workspaceId, ws.id), eq(schema.contacts.channelType, d.channel), eq(schema.contacts.externalId, externalId)));
   const created = !contact;
   if (!contact) {
+    try {
+      await assertWithinLimit(ws, "contacts");
+    } catch (e) {
+      if (e instanceof LimitError) return apiError(403, e.message);
+      throw e;
+    }
     [contact] = await db
       .insert(schema.contacts)
       .values({
