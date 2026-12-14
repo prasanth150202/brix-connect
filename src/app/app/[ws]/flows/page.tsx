@@ -38,8 +38,8 @@ export default async function FlowsPage({ params }: { params: Promise<{ ws: stri
                   Browse templates
                 </Link>
               ) : null}
-              <form action={createFlow.bind(null, wsId)} className="flex gap-2">
-                <Input name="name" placeholder="New flow name" className="w-56" />
+              <form action={createFlow.bind(null, wsId)} className="flex w-full gap-2 sm:w-auto">
+                <Input name="name" placeholder="New flow name" aria-label="New flow name" className="min-w-0 flex-1 sm:w-56 sm:flex-none" />
                 <Button>Create flow</Button>
               </form>
             </div>

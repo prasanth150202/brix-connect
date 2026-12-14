@@ -43,7 +43,7 @@ export function NodePanel(props: {
   const fieldOptions = [...new Set([...BUILTIN_FIELDS, ...props.fieldSuggestions])];
 
   return (
-    <aside className="flex w-80 shrink-0 flex-col border-l border-gray-200 bg-white">
+    <aside className="flex w-80 shrink-0 flex-col border-l border-gray-200 bg-surface">
       <div className="flex items-center justify-between border-b border-gray-200 px-4 py-3">
         <div>
           <p className="text-sm font-semibold" style={{ color: meta.color }}>

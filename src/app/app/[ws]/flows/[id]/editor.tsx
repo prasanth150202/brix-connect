@@ -170,7 +170,7 @@ function Editor(props: Props) {
   const selected = graph.nodes.find((n) => n.id === selectedId) ?? null;
 
   return (
-    <div className="-m-6 flex h-[calc(100vh-3.5rem)] flex-col lg:-m-8">
+    <div className="card-shadow flex h-[calc(100dvh-5.5rem)] flex-col overflow-hidden rounded-2xl border border-border sm:h-[calc(100dvh-6.5rem)] lg:h-[calc(100dvh-7.5rem)]">
       {/* Top bar */}
       <div className="flex flex-wrap items-center gap-3 border-b border-border bg-surface px-4 py-2">
         <Link href={`/app/${props.wsId}/flows`} className="text-sm text-muted hover:text-foreground">
@@ -207,7 +207,7 @@ function Editor(props: Props) {
               >
                 Save draft
               </button>
-              <button onClick={() => save(true)} disabled={pending} className="rounded-md bg-brand px-4 py-1.5 text-sm font-medium text-white disabled:opacity-50">
+              <button onClick={() => save(true)} disabled={pending} className="btn-shine rounded-full bg-brand px-4 py-1.5 text-sm font-medium text-white disabled:opacity-50">
                 Publish
               </button>
             </>
@@ -251,11 +251,11 @@ function Editor(props: Props) {
             fitViewOptions={{ maxZoom: 1, padding: 0.3 }}
             proOptions={{ hideAttribution: true }}
           >
-            <Background gap={20} />
+            <Background gap={20} color="var(--gray-300)" />
             <Controls showInteractive={false} />
             <MiniMap pannable zoomable className="!hidden md:!block" />
             {!props.readOnly ? (
-              <Panel position="top-left" className="flex gap-1.5 rounded-lg border border-gray-200 bg-white p-1.5 shadow-sm">
+              <Panel position="top-left" className="flex gap-1.5 rounded-lg border border-gray-200 bg-surface p-1.5 shadow-sm">
                 {(["message", "input", "condition", "action", "delay", "ai", "booking"] as const).map((t) => (
                   <button
                     key={t}
@@ -282,7 +282,7 @@ function Editor(props: Props) {
             onDelete={() => deleteNode(selected.id)}
           />
         ) : (
-          <aside className="hidden w-72 shrink-0 border-l border-gray-200 bg-white p-5 text-sm text-muted lg:block">
+          <aside className="hidden w-72 shrink-0 border-l border-gray-200 bg-surface p-5 text-sm text-muted lg:block">
             <p className="font-medium text-foreground">How to build</p>
             <ol className="mt-2 list-decimal space-y-1.5 pl-4">
               <li>Add steps from the toolbar.</li>

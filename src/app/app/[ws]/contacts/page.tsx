@@ -31,14 +31,14 @@ export default async function ContactsPage({ params }: { params: Promise<{ ws: s
       >
         {rows.map((c) => (
           <tr key={c.id}>
-            <Td className="font-medium">{c.name || "Unknown"}</Td>
+            <Td className="whitespace-nowrap font-medium">{c.name || "Unknown"}</Td>
             <Td>
               <Badge>{c.channelType}</Badge>
             </Td>
             <Td>{c.email ?? "—"}</Td>
             <Td>{c.phone ?? "—"}</Td>
             <Td>{c.subscribed ? "Yes" : "No"}</Td>
-            <Td className="text-muted">{c.lastInteractionAt?.toLocaleString() ?? "—"}</Td>
+            <Td className="whitespace-nowrap text-muted">{c.lastInteractionAt?.toLocaleString() ?? "—"}</Td>
           </tr>
         ))}
       </Table>

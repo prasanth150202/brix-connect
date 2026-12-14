@@ -36,7 +36,7 @@ export default async function PipelinePage({ params }: { params: Promise<{ ws: s
   const wsId = String(workspace.id);
 
   return (
-    <div className="-m-6 flex h-[calc(100vh-3.5rem)] flex-col lg:-m-8">
+    <div className="card-shadow flex h-[calc(100dvh-5.5rem)] flex-col overflow-hidden rounded-2xl border border-border sm:h-[calc(100dvh-6.5rem)] lg:h-[calc(100dvh-7.5rem)]">
       <div className="flex items-center gap-4 border-b border-border bg-surface px-6 py-3">
         <Link href={`/app/${wsId}/pipelines`} className="text-sm text-muted hover:text-foreground">
           ← Pipelines

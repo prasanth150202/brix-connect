@@ -11,7 +11,7 @@ export function WebhookForm({ wsId, events }: { wsId: string; events: { id: stri
       {state?.secret && !pending ? (
         <div className="mb-4 rounded-md bg-green-50 p-3 text-sm text-green-900">
           Webhook added. Its signing secret is shown only once; copy it now:
-          <code className="mt-1 block break-all rounded bg-white px-2 py-1 font-mono text-xs" data-testid="webhook-secret">
+          <code className="mt-1 block break-all rounded bg-surface px-2 py-1 font-mono text-xs" data-testid="webhook-secret">
             {state.secret}
           </code>
         </div>

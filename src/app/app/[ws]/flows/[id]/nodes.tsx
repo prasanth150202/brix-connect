@@ -24,14 +24,14 @@ export const NODE_META: Record<NodeType, { label: string; color: string; hint: s
   booking: { label: "Booking link", color: "#0891b2", hint: "Send a personal link to book an appointment" },
 };
 
-const handleClass = "!size-3 !border-2 !border-white !bg-gray-400";
+const handleClass = "!size-3 !border-2 !border-surface !bg-gray-400";
 
 function Card({ type, selected, children, target = true }: { type: NodeType; selected: boolean; children: ReactNode; target?: boolean }) {
   const meta = NODE_META[type];
   return (
     <div
-      className={`w-64 rounded-xl border bg-white text-xs shadow-sm ${selected ? "ring-2 ring-offset-1" : ""}`}
-      style={{ borderColor: selected ? meta.color : "#e5e7eb", ["--tw-ring-color" as string]: meta.color }}
+      className={`w-64 rounded-xl border bg-surface text-xs shadow-sm ${selected ? "ring-2 ring-offset-1" : ""}`}
+      style={{ borderColor: selected ? meta.color : "var(--border)", ["--tw-ring-color" as string]: meta.color }}
     >
       {target ? <Handle type="target" position={Position.Left} className={handleClass} /> : null}
       <div className="flex items-center gap-2 rounded-t-xl px-3 py-2 font-semibold text-white" style={{ background: meta.color }}>

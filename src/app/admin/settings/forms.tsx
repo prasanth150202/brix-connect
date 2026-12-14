@@ -115,7 +115,7 @@ export function VerifyButton({ host }: { host: string }) {
             setMsg({ ok: r.ok, text: r.message });
           })
         }
-        className="rounded-md border border-amber-300 bg-white px-3 py-1 font-medium"
+        className="rounded-md border border-amber-300 bg-surface px-3 py-1 font-medium"
       >
         {pending ? "Checking DNS…" : "Verify"}
       </button>
