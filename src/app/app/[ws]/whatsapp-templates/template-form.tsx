@@ -282,10 +282,10 @@ export function TemplateForm(props: {
       <aside className="lg:sticky lg:top-6 lg:self-start">
         <p className="mb-2 text-sm font-medium">Preview</p>
         <div className="rounded-2xl bg-[#e7ddd3] p-4">
-          <div className="max-w-full rounded-lg rounded-tl-none bg-white p-3 text-sm shadow-sm">
+          <div className="max-w-full rounded-lg rounded-tl-none bg-white p-3 text-sm text-[#111b21] shadow-sm">
             {headerText.trim() ? <p className="mb-1 font-semibold">{fill(headerText, [headerExample])}</p> : null}
-            <p className="whitespace-pre-wrap break-words">{body.trim() ? fill(body, examples) : <span className="text-gray-400">Your message appears here.</span>}</p>
-            {footer.trim() ? <p className="mt-2 text-xs text-gray-500">{footer}</p> : null}
+            <p className="whitespace-pre-wrap break-words">{body.trim() ? fill(body, examples) : <span className="text-[#8696a0]">Your message appears here.</span>}</p>
+            {footer.trim() ? <p className="mt-2 text-xs text-[#667781]">{footer}</p> : null}
           </div>
           {buttons.map((b, i) => (
             <div key={i} className="mt-1 rounded-lg bg-white py-2 text-center text-sm font-medium text-[#027eb5] shadow-sm">
