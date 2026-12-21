@@ -315,6 +315,15 @@ function Thread(props: {
                 // eslint-disable-next-line @next/next/no-img-element -- message media
                 <img src={m.content.url} alt="" className="mb-1 max-h-56 max-w-xs rounded-xl border border-border object-cover" />
               ) : null}
+              {m.content.type === "video" && m.content.url ? (
+                <video src={m.content.url} controls preload="metadata" className="mb-1 max-h-56 max-w-xs rounded-xl border border-border" />
+              ) : null}
+              {m.content.type === "audio" && m.content.url ? <audio src={m.content.url} controls preload="metadata" className="mb-1 max-w-xs" /> : null}
+              {m.content.type === "file" && m.content.url ? (
+                <a href={m.content.url} target="_blank" rel="noopener noreferrer" className="mb-1 rounded-xl border border-border bg-surface px-3 py-2 text-sm underline">
+                  📄 Open file
+                </a>
+              ) : null}
               {m.content.text || m.content.caption ? (
                 <div
                   className={`max-w-[70%] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-sm ${

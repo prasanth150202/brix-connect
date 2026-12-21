@@ -125,6 +125,17 @@ export function Chat({ chatKey }: { chatKey: string }) {
                 <img src={m.content.url} alt="" className="max-h-64 max-w-[80%] rounded-2xl border border-gray-200 object-cover" />
               </div>
             ) : null}
+            {m.content.type === "video" && m.content.url ? (
+              <div className="flex">
+                <video src={m.content.url} controls preload="metadata" className="max-h-64 max-w-[80%] rounded-2xl border border-gray-200" />
+              </div>
+            ) : null}
+            {m.content.type === "audio" && m.content.url ? <audio src={m.content.url} controls preload="metadata" className="max-w-[80%]" /> : null}
+            {m.content.type === "file" && m.content.url ? (
+              <a href={m.content.url} target="_blank" rel="noopener noreferrer" className="inline-block rounded-2xl border border-gray-200 bg-white px-3 py-2 text-sm underline">
+                📄 Open file
+              </a>
+            ) : null}
             {m.content.text || m.content.caption ? (
               <Bubble side={m.direction} color={color}>
                 {m.content.text ?? m.content.caption}

@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { BUILTIN_FIELDS, type ConditionRule, type FlowAction, type FlowNode } from "@/lib/flows/types";
+import { BUILTIN_FIELDS, MAX_BUTTONS, type ConditionRule, type FlowAction, type FlowNode } from "@/lib/flows/types";
 import { NODE_META } from "./nodes";
 
 const input = "w-full rounded-md border border-gray-300 px-2.5 py-1.5 text-sm outline-none focus:border-gray-500 disabled:bg-gray-50";
@@ -42,6 +42,9 @@ function Label({ text, children, hint }: { text: string; children: ReactNode; hi
     </label>
   );
 }
+
+const BLOCK_LABEL = { text: "Text", image: "Image", video: "Video", document: "Document", audio: "Audio" } as const;
+const BLOCK_URL_HINT = { image: "https://…/photo.jpg", video: "https://…/clip.mp4", document: "https://…/brochure.pdf", audio: "https://…/voice.mp3" } as const;
 
 const CHANNELS = ["webchat", "whatsapp", "messenger", "instagram", "telegram", "sms", "viber", "email"];
 
@@ -174,7 +177,7 @@ function MessageFields({ node, onChange }: { node: Of<"message">; onChange: (d: 
       {d.blocks.map((b, i) => (
         <div key={i} className="space-y-2 rounded-lg border border-gray-200 p-3">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-medium text-gray-700">{b.type === "text" ? "Text" : "Image"}</span>
+            <span className="font-medium text-gray-700">{BLOCK_LABEL[b.type]}</span>
             <span className="flex gap-2">
               <button type="button" className="text-gray-500 hover:text-gray-900" onClick={() => move(i, -1)} aria-label="Move up">
                 ↑
@@ -191,24 +194,32 @@ function MessageFields({ node, onChange }: { node: Of<"message">; onChange: (d: 
             <textarea className={input} rows={4} maxLength={4096} value={b.text} onChange={(e) => setBlock(i, { ...b, text: e.target.value })} />
           ) : (
             <>
-              <input className={input} placeholder="https://…/image.jpg" value={b.url} onChange={(e) => setBlock(i, { ...b, url: e.target.value })} />
-              <input className={input} placeholder="Caption (optional)" value={b.caption ?? ""} onChange={(e) => setBlock(i, { ...b, caption: e.target.value })} />
+              <input className={input} placeholder={BLOCK_URL_HINT[b.type]} value={b.url} onChange={(e) => setBlock(i, { ...b, url: e.target.value })} />
+              {b.type !== "audio" ? (
+                <input className={input} placeholder="Caption (optional)" value={b.caption ?? ""} onChange={(e) => setBlock(i, { ...b, caption: e.target.value })} />
+              ) : null}
             </>
           )}
         </div>
       ))}
-      <div className="flex gap-2">
-        <button type="button" className={smallBtn} disabled={d.blocks.length >= 10} onClick={() => onChange({ ...d, blocks: [...d.blocks, { type: "text", text: "" }] })}>
-          + Text
-        </button>
-        <button type="button" className={smallBtn} disabled={d.blocks.length >= 10} onClick={() => onChange({ ...d, blocks: [...d.blocks, { type: "image", url: "" }] })}>
-          + Image
-        </button>
+      <div className="flex flex-wrap gap-2">
+        {(["text", "image", "video", "document", "audio"] as const).map((type) => (
+          <button
+            key={type}
+            type="button"
+            className={smallBtn}
+            disabled={d.blocks.length >= 10}
+            onClick={() => onChange({ ...d, blocks: [...d.blocks, type === "text" ? { type, text: "" } : { type, url: "" }] })}
+          >
+            + {BLOCK_LABEL[type]}
+          </button>
+        ))}
       </div>
+      <p className="text-[11px] text-gray-500">Media is sent from its https link. On channels that can&apos;t show a type, the contact gets the link.</p>
 
       <div className="space-y-2 border-t border-gray-200 pt-4">
         <p className="text-xs font-medium text-gray-700">Buttons</p>
-        <p className="text-[11px] text-gray-500">Up to 3 (20 characters each). With buttons, the flow waits for a tap; connect each button to its next step.</p>
+        <p className="text-[11px] text-gray-500">Up to 10 (20 characters each). 1–3 show as buttons; 4 or more as a list the contact opens (WhatsApp) or quick replies. The flow waits for a tap; connect each to its next step.</p>
         {d.buttons.map((b, i) => (
           <div key={b.id} className="flex gap-2">
             <input
@@ -225,7 +236,7 @@ function MessageFields({ node, onChange }: { node: Of<"message">; onChange: (d: 
         <button
           type="button"
           className={smallBtn}
-          disabled={d.buttons.length >= 3}
+          disabled={d.buttons.length >= MAX_BUTTONS}
           onClick={() => onChange({ ...d, buttons: [...d.buttons, { id: newId("b"), title: `Option ${d.buttons.length + 1}` }] })}
         >
           + Button

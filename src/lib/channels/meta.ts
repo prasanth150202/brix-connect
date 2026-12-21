@@ -60,10 +60,10 @@ export function metaPayloads(platform: Platform, recipientId: string, c: Message
     : undefined;
   const wrap = (message: Record<string, unknown>) => ({ recipient: { id: recipientId }, messaging_type: "RESPONSE", message });
 
-  if (c.type === "image" && c.url) {
-    const image = { attachment: { type: "image", payload: { url: c.url, is_reusable: true } } };
-    if (!c.caption) return [wrap({ ...image, ...(quickReplies ? { quick_replies: quickReplies } : {}) })];
-    return [wrap(image), wrap({ text: truncate(c.caption, limit), ...(quickReplies ? { quick_replies: quickReplies } : {}) })];
+  if ((c.type === "image" || c.type === "video" || c.type === "audio" || c.type === "file") && c.url) {
+    const media = { attachment: { type: c.type, payload: { url: c.url, is_reusable: true } } };
+    if (!c.caption) return [wrap({ ...media, ...(quickReplies && c.type !== "audio" ? { quick_replies: quickReplies } : {}) })];
+    return [wrap(media), wrap({ text: truncate(c.caption, limit), ...(quickReplies ? { quick_replies: quickReplies } : {}) })];
   }
   const text = c.text ?? c.caption ?? c.url;
   if (!text) return [];

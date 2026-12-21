@@ -117,6 +117,24 @@ export function whatsappPayload(to: string, c: MessageContent): Record<string, u
   }
   const buttons = c.buttons?.slice(0, 3).map((b) => ({ type: "reply", reply: { id: b.id, title: truncate(b.title, 20) } }));
 
+  if ((c.type === "video" || c.type === "file" || c.type === "audio") && c.url) {
+    const kind = c.type === "file" ? "document" : c.type;
+    if (kind === "audio") return { ...base, type: "audio", audio: { link: c.url } };
+    if (buttons?.length) {
+      return {
+        ...base,
+        type: "interactive",
+        interactive: {
+          type: "button",
+          header: { type: kind, [kind]: { link: c.url } },
+          body: { text: truncate(c.caption || "Choose an option:", 1024) },
+          action: { buttons },
+        },
+      };
+    }
+    return { ...base, type: kind, [kind]: { link: c.url, ...(c.caption ? { caption: truncate(c.caption, 1024) } : {}) } };
+  }
+
   if (c.type === "image" && c.url) {
     if (buttons?.length) {
       return {
@@ -135,6 +153,15 @@ export function whatsappPayload(to: string, c: MessageContent): Record<string, u
 
   const text = c.text ?? c.caption ?? (c.url ? c.url : "");
   if (!text) return null;
+  if (c.buttons && c.buttons.length > 3) {
+    // More than three choices: one "Choose" button that opens a list (max 10 rows, 24 characters each).
+    const rows = c.buttons.slice(0, 10).map((b) => ({ id: b.id, title: truncate(b.title, 24) }));
+    return {
+      ...base,
+      type: "interactive",
+      interactive: { type: "list", body: { text: truncate(text, 1024) }, action: { button: "Choose", sections: [{ title: "Options", rows }] } },
+    };
+  }
   if (buttons?.length) {
     return { ...base, type: "interactive", interactive: { type: "button", body: { text: truncate(text, 1024) }, action: { buttons } } };
   }

@@ -15,7 +15,7 @@ export const flowType = (t: string | undefined) => (t ?? "").replace(/^bx_/, "")
 
 export const NODE_META: Record<NodeType, { label: string; color: string; hint: string }> = {
   start: { label: "Start", color: "#16a34a", hint: "Where the flow begins" },
-  message: { label: "Send message", color: "#2563eb", hint: "Text, images and buttons" },
+  message: { label: "Send message", color: "#2563eb", hint: "Text, images, video, files and buttons" },
   input: { label: "Ask a question", color: "#9333ea", hint: "Save the answer to a field" },
   condition: { label: "Condition", color: "#d97706", hint: "Branch on tags or fields" },
   action: { label: "Actions", color: "#db2777", hint: "Tag, set fields, sequences, hand over" },
@@ -73,6 +73,8 @@ function StartNode({ data, selected }: NodeProps<Node<Extract<FlowNode, { type: 
   );
 }
 
+const BLOCK_ICON = { image: "🖼", video: "🎬", document: "📄", audio: "🎧" } as const;
+
 function MessageNode({ id, data, selected }: NodeProps<Node<Extract<FlowNode, { type: "message" }>["data"], "message">>) {
   const update = useUpdateNodeInternals();
   const handleKey = data.buttons.map((b) => b.id).join(",");
@@ -91,7 +93,7 @@ function MessageNode({ id, data, selected }: NodeProps<Node<Extract<FlowNode, { 
           </p>
         ) : (
           <p key={i} className="truncate rounded-md bg-blue-50 px-2 py-1.5 text-gray-800">
-            🖼 {b.url ? clip(b.url, 40) : "Image (no URL)"}
+            {BLOCK_ICON[b.type]} {b.url ? clip(b.url, 40) : `${b.type[0].toUpperCase()}${b.type.slice(1)} (no link)`}
           </p>
         ),
       )}

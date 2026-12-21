@@ -410,7 +410,11 @@ async function runFrom(ctx: Ctx, flow: LoadedFlow, nodeId: string | null) {
         break;
 
       case "message": {
-        const { blocks, buttons } = node.data;
+        const { buttons } = node.data;
+        const blocks: Block[] = [...node.data.blocks];
+        // Audio can't carry buttons, and a list (4+ buttons) can't carry media: put the buttons on their own line.
+        const tail = blocks[blocks.length - 1];
+        if (buttons.length && tail && tail.type !== "text" && (tail.type === "audio" || buttons.length > 3)) blocks.push({ type: "text", text: "Choose an option:" });
         for (const [i, block] of blocks.entries()) {
           const last = i === blocks.length - 1;
           await say(ctx, blockContent(ctx, block, last ? buttons : []));
@@ -509,8 +513,10 @@ async function runFrom(ctx: Ctx, flow: LoadedFlow, nodeId: string | null) {
 
 function blockContent(ctx: Ctx, block: Block, buttons: { id: string; title: string }[]): MessageContent {
   const btns = buttons.length ? buttons.map((b) => ({ id: b.id, title: b.title })) : undefined;
-  if (block.type === "image") {
-    return { type: "image", url: block.url, caption: block.caption ? interpolate(ctx, block.caption) : undefined, buttons: btns };
+  if (block.type === "audio") return { type: "audio", url: block.url };
+  if (block.type !== "text") {
+    const type = block.type === "document" ? "file" : block.type;
+    return { type, url: block.url, caption: block.caption ? interpolate(ctx, block.caption) : undefined, buttons: btns };
   }
   return { type: "text", text: interpolate(ctx, block.text), buttons: btns };
 }

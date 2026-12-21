@@ -27,7 +27,14 @@ export const buttonSchema = z.object({ id, title: z.string().trim().min(1).max(2
 export const blockSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("text"), text: longText }),
   z.object({ type: z.literal("image"), url: z.string().max(2000), caption: longText.optional() }),
+  z.object({ type: z.literal("video"), url: z.string().max(2000), caption: longText.optional() }),
+  z.object({ type: z.literal("document"), url: z.string().max(2000), caption: longText.optional() }),
+  // Audio has no caption on any channel.
+  z.object({ type: z.literal("audio"), url: z.string().max(2000) }),
 ]);
+
+/** Most buttons a message can have. Up to 3 go out as reply buttons; 4 or more as a list the contact opens. */
+export const MAX_BUTTONS = 10;
 
 /** Built-in contact attributes; anything else is a custom field name. */
 export const BUILTIN_FIELDS = ["name", "email", "phone"] as const;
@@ -73,7 +80,7 @@ export const nodeSchema = z.discriminatedUnion("type", [
     id,
     type: z.literal("message"),
     position,
-    data: z.object({ blocks: z.array(blockSchema).max(10), buttons: z.array(buttonSchema).max(3).default([]) }),
+    data: z.object({ blocks: z.array(blockSchema).max(10), buttons: z.array(buttonSchema).max(MAX_BUTTONS).default([]) }),
   }),
   z.object({
     id,
@@ -197,8 +204,8 @@ export function validateForPublish(graph: FlowGraph): string[] {
     if (n.type === "message" && n.data.blocks.length === 0) errors.push("A message node has no content.");
     if (n.type === "message" && n.data.blocks.some((b) => b.type === "text" && !b.text.trim()))
       errors.push("A message node has an empty text block.");
-    if (n.type === "message" && n.data.blocks.some((b) => b.type === "image" && !/^https?:\/\//.test(b.url)))
-      errors.push("An image block needs an https:// URL.");
+    if (n.type === "message" && n.data.blocks.some((b) => b.type !== "text" && !/^https:\/\//.test(b.url)))
+      errors.push("Image, video, document and audio blocks need an https:// link.");
     if (n.type === "input" && !n.data.prompt.trim()) errors.push("A question node has no question text.");
     if (n.type === "condition" && n.data.rules.length === 0) errors.push("A condition node has no rules.");
     if (n.type === "template" && (!n.data.name || !n.data.language)) errors.push("A template step has no template selected.");

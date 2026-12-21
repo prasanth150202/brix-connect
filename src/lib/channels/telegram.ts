@@ -39,6 +39,13 @@ export function telegramRequest(chatId: string, c: MessageContent): { method: st
       body: { chat_id: chatId, photo: c.url, ...(c.caption ? { caption: truncate(c.caption, 1024) } : {}), ...(reply_markup ? { reply_markup } : {}) },
     };
   }
+  if ((c.type === "video" || c.type === "audio" || c.type === "file") && c.url) {
+    const [method, field] = c.type === "video" ? ["sendVideo", "video"] : c.type === "audio" ? ["sendAudio", "audio"] : ["sendDocument", "document"];
+    return {
+      method,
+      body: { chat_id: chatId, [field]: c.url, ...(c.caption ? { caption: truncate(c.caption, 1024) } : {}), ...(reply_markup ? { reply_markup } : {}) },
+    };
+  }
   const text = c.text ?? c.caption ?? c.url;
   if (!text) return null;
   return { method: "sendMessage", body: { chat_id: chatId, text: truncate(text, 4096), ...(reply_markup ? { reply_markup } : {}) } };
