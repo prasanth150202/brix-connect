@@ -8,6 +8,7 @@ import { db, schema } from "@/db";
 import { getWhitelabel, type Whitelabel } from "./tenant";
 import { sendMail } from "./mail";
 import { authSecret } from "./env";
+import { dummyHash, verifyPassword } from "./password";
 
 const SESSION_COOKIE = "brix_session";
 const SESSION_DAYS = 30;
@@ -135,6 +136,36 @@ export async function verifyLoginCode(wl: Whitelabel, rawEmail: string, rawCode:
 
   await createSession(user.id);
   return { ok: true, isNewUser: isNewUser || !user.name };
+}
+
+/* ------------------------------------------------------------------ */
+/* Password login                                                      */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Email + password sign-in. Accounts without a stored password cannot sign in this way: passwords are
+ * only ever set out-of-band (scripts/set-password.mjs), never through the login form, so nobody can
+ * claim an existing account by being first to "set" its password.
+ */
+export async function loginWithPassword(wl: Whitelabel, rawEmail: string, password: string): Promise<VerifyResult> {
+  const email = normalizeEmail(rawEmail);
+  const invalid = { ok: false as const, error: "Incorrect email or password." };
+
+  const [user] = await db
+    .select()
+    .from(schema.users)
+    .where(and(eq(schema.users.whitelabelId, wl.id), eq(schema.users.email, email)))
+    .limit(1);
+
+  // Always spend one hash's worth of time, so an unknown email or a passwordless account answers
+  // as slowly (and with the same message) as a wrong password.
+  const stored = user?.passwordHash ?? null;
+  const matches = await verifyPassword(password, stored ?? (await dummyHash()));
+  if (!user || !stored || !matches) return invalid;
+  if (user.blocked) return { ok: false, error: "This account has been disabled." };
+
+  await createSession(user.id);
+  return { ok: true, isNewUser: !user.name };
 }
 
 /* ------------------------------------------------------------------ */

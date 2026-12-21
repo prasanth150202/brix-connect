@@ -89,6 +89,8 @@ export const users = pgTable(
     email: text("email").notNull(), // stored lowercase
     name: text("name").notNull().default(""),
     avatarUrl: text("avatar_url"),
+    /** scrypt hash (see lib/password.ts). Null means the account has no password and cannot log in with one. */
+    passwordHash: text("password_hash"),
     blocked: boolean("blocked").notNull().default(false),
     sessionCount: integer("session_count").notNull().default(0),
     lastActiveAt: timestamp("last_active_at", { withTimezone: true }),

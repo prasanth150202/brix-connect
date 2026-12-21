@@ -53,7 +53,7 @@ export default async function LoginPage() {
             <span aria-hidden="true" className="mb-4 block h-1 w-8 rounded-full bg-accent" />
             <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Welcome back</h1>
             <p className="mt-2 text-sm text-muted">
-              Log in to {wl.name}.{wl.signupEnabled ? " New here? The same form creates your account." : ""}
+              Log in to {wl.name} with your email and password.
             </p>
           </div>
           <div className="card-shadow rounded-2xl border border-border bg-surface p-6">

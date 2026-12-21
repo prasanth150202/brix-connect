@@ -29,7 +29,7 @@ COPY --from=build --chown=brix:brix /app/.next/static ./.next/static
 COPY --from=build --chown=brix:brix /app/public ./public
 # Migrations and admin scripts (run outside Next, so their packages are copied explicitly).
 COPY --from=build --chown=brix:brix /app/drizzle ./drizzle
-COPY --from=build --chown=brix:brix /app/scripts/migrate.mjs /app/scripts/create-whitelabel.mjs ./scripts/
+COPY --from=build --chown=brix:brix /app/scripts/migrate.mjs /app/scripts/create-whitelabel.mjs /app/scripts/set-password.mjs ./scripts/
 COPY --from=build --chown=brix:brix /app/node_modules/drizzle-orm ./node_modules/drizzle-orm
 COPY --from=build --chown=brix:brix /app/node_modules/postgres ./node_modules/postgres
 
