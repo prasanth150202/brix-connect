@@ -5,6 +5,7 @@ import { db, schema } from "@/db";
 import { canManage, requireWorkspace } from "@/lib/auth";
 import { getEntitlements } from "@/lib/billing/entitlements";
 import { emptyFlowGraph, flowGraphSchema } from "@/lib/flows/types";
+import { templatesForEditor } from "@/lib/wa-templates";
 import { FlowEditor } from "./editor";
 
 export const metadata: Metadata = { title: "Flow builder" };
@@ -50,6 +51,7 @@ export default async function FlowEditorPage({ params }: { params: Promise<{ ws:
       : Promise.resolve(null),
   ]);
 
+  const templates = await templatesForEditor(workspace.id);
   const parsed = flowGraphSchema.safeParse(flow.draft);
   return (
     <FlowEditor
@@ -62,7 +64,7 @@ export default async function FlowEditorPage({ params }: { params: Promise<{ ws:
       initialGraph={parsed.success ? parsed.data : emptyFlowGraph()}
       tagSuggestions={tags.map((t) => t.name)}
       fieldSuggestions={fields.map((f) => f.name)}
-      refs={{ sequences, flows: otherFlows, pipelines, calendars, ...(categories ? { store: { categories } } : {}) }}
+      refs={{ sequences, flows: otherFlows, pipelines, calendars, templates, ...(categories ? { store: { categories } } : {}) }}
     />
   );
 }

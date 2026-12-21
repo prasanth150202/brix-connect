@@ -21,7 +21,17 @@ export async function verifyWhatsApp(phoneNumberId: string, wabaId: string, toke
 
 /* ---------------- Templates ---------------- */
 
-export type TemplateRef = { name: string; language: string; params: string[] };
+/**
+ * A template to send. `params` fill the body's {{1}}…; `header` fills a text header's {{1}};
+ * `buttons` fill link buttons' {{1}} (index = the button's position among all the template's buttons).
+ */
+export type TemplateRef = {
+  name: string;
+  language: string;
+  params: string[];
+  header?: string;
+  buttons?: { index: number; value: string }[];
+};
 
 export type MetaTemplate = {
   id?: string;
@@ -92,16 +102,17 @@ export function whatsappPayload(to: string, c: MessageContent): Record<string, u
   const base = { messaging_product: "whatsapp", recipient_type: "individual", to };
   const tpl = (c.raw as { template?: TemplateRef } | undefined)?.template;
   if (c.type === "template" && tpl) {
+    const components: Record<string, unknown>[] = [];
+    if (tpl.header !== undefined) components.push({ type: "header", parameters: [{ type: "text", text: tpl.header || "-" }] });
+    if (tpl.params.length) components.push({ type: "body", parameters: tpl.params.map((p) => ({ type: "text", text: p || "-" })) });
+    for (const b of tpl.buttons ?? []) {
+      // The value is appended to the button's link, so it is URL-encoded.
+      components.push({ type: "button", sub_type: "url", index: String(b.index), parameters: [{ type: "text", text: encodeURIComponent(b.value || "-") }] });
+    }
     return {
       ...base,
       type: "template",
-      template: {
-        name: tpl.name,
-        language: { code: tpl.language },
-        ...(tpl.params.length
-          ? { components: [{ type: "body", parameters: tpl.params.map((p) => ({ type: "text", text: p || "-" })) }] }
-          : {}),
-      },
+      template: { name: tpl.name, language: { code: tpl.language }, ...(components.length ? { components } : {}) },
     };
   }
   const buttons = c.buttons?.slice(0, 3).map((b) => ({ type: "reply", reply: { id: b.id, title: truncate(b.title, 20) } }));

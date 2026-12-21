@@ -61,6 +61,8 @@ function blankData(type: Exclude<NodeType, "start">): FlowNode["data"] {
       return { amount: 1, unit: "days" };
     case "ai":
       return { instruction: "" };
+    case "template":
+      return { name: "", language: "", params: [], header: "", buttonParams: [] };
     case "booking":
       return { calendarId: 0, text: "Pick a time that suits you:" };
     case "products":
@@ -557,7 +559,7 @@ function Editor(props: Props) {
       {/* Phones: the palette is a strip above the canvas */}
       {!props.readOnly && tab === "process" ? (
         <div className="flex gap-1.5 overflow-x-auto border-t border-border bg-surface p-2 sm:hidden">
-          {(["message", "input", "condition", "action", "delay", "ai", "booking", ...(props.refs.store ? (["products", "checkout"] as const) : [])] as const).map((t) => (
+          {(["message", "template", "input", "condition", "action", "delay", "ai", "booking", ...(props.refs.store ? (["products", "checkout"] as const) : [])] as const).map((t) => (
             <button key={t} onClick={() => placeNode(t)} className="whitespace-nowrap rounded-full border border-border px-3 py-1.5 text-xs font-medium">
               + {t}
             </button>

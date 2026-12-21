@@ -25,6 +25,7 @@ import { platformOrigin } from "@/lib/tenant-url";
 import { recordInbound, sendOutbound, type Contact, type Conversation, type MessageContent } from "@/lib/messages";
 import { publish } from "@/lib/realtime";
 import { handleShoppingButton, placeOrderInChat, showProducts } from "@/lib/shopping";
+import { templateMessageFor } from "@/lib/wa-templates";
 
 type Workspace = typeof schema.workspaces.$inferSelect;
 type FlowRow = typeof schema.flows.$inferSelect;
@@ -475,6 +476,20 @@ async function runFrom(ctx: Ctx, flow: LoadedFlow, nodeId: string | null) {
         await placeOrderInChat(ctx, interpolate(ctx, node.data.note));
         current = nextNode(flow.graph, node.id, "next");
         break;
+
+      case "template": {
+        const built = await templateMessageFor(ctx.contact, node.data, (t) => interpolate(ctx, t));
+        let sent = false;
+        if (built.ok) {
+          const msg = await sendOutbound(ctx.conversation, built.content, { type: "bot" });
+          sent = msg.status !== "failed";
+        } else {
+          // Leave a note the team can see in the conversation.
+          await sendOutbound(ctx.conversation, { type: "event", text: `Template not sent: ${built.error}` }, { type: "system" });
+        }
+        current = nextNode(flow.graph, node.id, sent ? "sent" : "failed");
+        break;
+      }
 
       case "booking": {
         const [cal] = await db

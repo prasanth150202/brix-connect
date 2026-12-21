@@ -21,6 +21,7 @@ export const NODE_META: Record<NodeType, { label: string; color: string; hint: s
   action: { label: "Actions", color: "#db2777", hint: "Tag, set fields, sequences, hand over" },
   delay: { label: "Wait", color: "#475569", hint: "Pause, then continue later" },
   ai: { label: "AI reply", color: "#0d9488", hint: "Answer with the AI Center's assistant" },
+  template: { label: "Send template", color: "#128c7e", hint: "An approved WhatsApp template, for contacts outside the 24-hour window" },
   booking: { label: "Booking link", color: "#0891b2", hint: "Send a personal link to book an appointment" },
   products: { label: "Show products", color: "#ea580c", hint: "Product cards with an Add to cart button" },
   checkout: { label: "Place order", color: "#65a30d", hint: "Turn the contact's cart into an order" },
@@ -187,6 +188,23 @@ function AiNode({ data, selected }: NodeProps<Node<Extract<FlowNode, { type: "ai
   );
 }
 
+function TemplateNode({ data, selected }: NodeProps<Node<Extract<FlowNode, { type: "template" }>["data"], "template">>) {
+  return (
+    <Card type="template" selected={selected}>
+      {data.name ? (
+        <p className="text-gray-800">
+          <span className="font-medium">{data.name}</span> <span className="text-gray-500">({data.language})</span>
+        </p>
+      ) : (
+        <Empty>No template selected</Empty>
+      )}
+      <p className="text-gray-500">WhatsApp only</p>
+      <Output id="sent" label="Sent" tone="#16a34a" />
+      <Output id="failed" label="Not sent" tone="#dc2626" />
+    </Card>
+  );
+}
+
 function BookingNode({ data, selected }: NodeProps<Node<Extract<FlowNode, { type: "booking" }>["data"], "booking">>) {
   return (
     <Card type="booking" selected={selected}>
@@ -220,6 +238,7 @@ function CheckoutNode({ data, selected }: NodeProps<Node<Extract<FlowNode, { typ
 export const nodeTypes = {
   bx_products: ProductsNode,
   bx_checkout: CheckoutNode,
+  bx_template: TemplateNode,
   bx_booking: BookingNode,
   bx_delay: DelayNode,
   bx_ai: AiNode,

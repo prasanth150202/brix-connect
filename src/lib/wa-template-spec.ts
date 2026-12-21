@@ -198,3 +198,34 @@ export function specFromComponents(
   }
   return { spec, unsupported };
 }
+
+/** What sending a stored template has to supply, read from the components Meta returned. */
+export type TemplateInputs = {
+  /** The header is text with a {{1}} to fill. */
+  headerVariable: boolean;
+  /** How many body variables ({{1}}…) there are. */
+  bodyCount: number;
+  /** Positions (0-based, among all buttons) of link buttons with a {{1}} to fill, in order. */
+  urlButtonIndexes: number[];
+  /** Parts we can't send yet (media headers, copy-code buttons, carousels…). Empty means sendable. */
+  unsupported: string[];
+};
+
+export function templateInputs(components: unknown[]): TemplateInputs {
+  type C = { type?: string; format?: string; text?: string; buttons?: { type?: string; url?: string }[] };
+  const out: TemplateInputs = { headerVariable: false, bodyCount: 0, urlButtonIndexes: [], unsupported: [] };
+  for (const c of components as C[]) {
+    if (c.type === "HEADER") {
+      if (c.format === "TEXT") out.headerVariable = variableCount(c.text ?? "") > 0;
+      else out.unsupported.push(`${(c.format ?? "media").toLowerCase()} header`);
+    } else if (c.type === "BODY") out.bodyCount = variableCount(c.text ?? "");
+    else if (c.type === "BUTTONS") {
+      (c.buttons ?? []).forEach((b, i) => {
+        if (b.type === "URL") {
+          if (variableCount(b.url ?? "") > 0) out.urlButtonIndexes.push(i);
+        } else if (b.type !== "QUICK_REPLY" && b.type !== "PHONE_NUMBER") out.unsupported.push(`${(b.type ?? "other").toLowerCase()} button`);
+      });
+    } else if (c.type !== "FOOTER" && c.type) out.unsupported.push(c.type.toLowerCase());
+  }
+  return out;
+}

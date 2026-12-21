@@ -13,13 +13,14 @@ const ICONS: Record<Addable, string> = {
   action: "M13 2L4 14h7l-1 8 9-12h-7z",
   delay: "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0",
   ai: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z",
+  template: "M21 12a8 8 0 0 1-11.8 7L3 21l2-5.6A8 8 0 1 1 21 12zM8 10h8M8 14h5",
   booking: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4",
   products: "M4 7l8-4 8 4-8 4zM4 7v10l8 4 8-4V7M12 11v10",
   checkout: "M3 4h2l2.4 11h10.2L20 7H6.2M9 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM17 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2z",
 };
 
 const GROUPS: { title: string; items: Addable[] }[] = [
-  { title: "Talk to the customer", items: ["message", "input", "ai"] },
+  { title: "Talk to the customer", items: ["message", "template", "input", "ai"] },
   { title: "Decide and act", items: ["condition", "action", "delay"] },
   { title: "Book and sell", items: ["booking", "products", "checkout"] },
 ];

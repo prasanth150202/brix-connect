@@ -9,7 +9,9 @@ import {
   fetchWhatsAppTemplates,
   templateBody,
 } from "@/lib/channels/whatsapp";
-import { buildMetaComponents, validateTemplateSpec, type TemplateSpec } from "@/lib/wa-template-spec";
+import { renderTemplate } from "@/lib/channels/whatsapp";
+import type { Contact, MessageContent } from "@/lib/messages";
+import { buildMetaComponents, templateInputs, validateTemplateSpec, type TemplateSpec } from "@/lib/wa-template-spec";
 
 type Channel = typeof schema.channels.$inferSelect;
 type TemplateRow = typeof schema.whatsappTemplates.$inferSelect;
@@ -251,4 +253,105 @@ export async function deleteTemplate(channel: Channel, row: TemplateRow): Promis
     .delete(schema.whatsappTemplates)
     .where(and(inArray(schema.whatsappTemplates.channelId, siblings.length ? siblings : [channel.id]), eq(schema.whatsappTemplates.name, row.name), eq(schema.whatsappTemplates.language, row.language)));
   return { ok: true };
+}
+
+/* ------------------------------------------------------------------ */
+/* Sending from a flow                                                 */
+/* ------------------------------------------------------------------ */
+
+export type TemplateStep = { name: string; language: string; params: string[]; header: string; buttonParams: string[] };
+
+/**
+ * The message to send for a flow's "Send template" step, or why it can't be sent. The template is looked up
+ * on the contact's own WhatsApp number, so one flow works for every number. `resolve` fills {{field}}
+ * placeholders from the contact.
+ */
+export async function templateMessageFor(
+  contact: Pick<Contact, "channelId" | "channelType">,
+  step: TemplateStep,
+  resolve: (text: string) => string,
+): Promise<{ ok: true; content: MessageContent } | { ok: false; error: string }> {
+  if (contact.channelType !== "whatsapp" || !contact.channelId) return { ok: false, error: "Templates can only be sent on WhatsApp." };
+  if (!step.name || !step.language) return { ok: false, error: "No template is selected." };
+  const [row] = await db
+    .select()
+    .from(schema.whatsappTemplates)
+    .where(
+      and(
+        eq(schema.whatsappTemplates.channelId, contact.channelId),
+        eq(schema.whatsappTemplates.name, step.name),
+        sql`replace(${schema.whatsappTemplates.language}, '-', '_') = ${normLang(step.language)}`,
+      ),
+    );
+  if (!row) return { ok: false, error: `Template "${step.name}" isn't on this WhatsApp number. Sync templates.` };
+  if (row.status !== "APPROVED") return { ok: false, error: `Template "${step.name}" is ${row.status.toLowerCase().replace(/_/g, " ")}, not approved.` };
+
+  const need = templateInputs(row.components);
+  if (need.unsupported.length) return { ok: false, error: `Template "${step.name}" has parts that can't be sent yet (${need.unsupported.join(", ")}).` };
+
+  const value = (v: string | undefined) => resolve(v ?? "").trim() || "-";
+  const params = Array.from({ length: need.bodyCount }, (_, i) => value(step.params[i]));
+  return {
+    ok: true,
+    content: {
+      type: "template",
+      text: renderTemplate(row.body, params),
+      raw: {
+        template: {
+          name: row.name,
+          language: row.language,
+          params,
+          ...(need.headerVariable ? { header: value(step.header) } : {}),
+          ...(need.urlButtonIndexes.length ? { buttons: need.urlButtonIndexes.map((index, i) => ({ index, value: value(step.buttonParams[i]) })) } : {}),
+        },
+      },
+    },
+  };
+}
+
+/** Templates on this account's WhatsApp numbers for the flow builder: one entry per name and language. */
+export async function templatesForEditor(workspaceId: number) {
+  const rows = await db
+    .select({ t: schema.whatsappTemplates })
+    .from(schema.whatsappTemplates)
+    .innerJoin(schema.channels, eq(schema.whatsappTemplates.channelId, schema.channels.id))
+    .where(and(eq(schema.channels.workspaceId, workspaceId), eq(schema.channels.type, "whatsapp"), eq(schema.channels.active, true)));
+  const byKey = new Map<string, TemplateRow>();
+  for (const { t } of rows) {
+    const key = `${t.name}|${normLang(t.language)}`;
+    const have = byKey.get(key);
+    // Prefer an approved copy: that is the one a send can use.
+    if (!have || (have.status !== "APPROVED" && t.status === "APPROVED")) byKey.set(key, t);
+  }
+  return [...byKey.values()]
+    .sort((a, b) => a.name.localeCompare(b.name) || a.language.localeCompare(b.language))
+    .map((t) => {
+      const need = templateInputs(t.components);
+      return {
+        name: t.name,
+        language: normLang(t.language),
+        body: t.body,
+        approved: t.status === "APPROVED",
+        bodyCount: need.bodyCount,
+        headerVariable: need.headerVariable,
+        urlButtons: need.urlButtonIndexes.length,
+        unsupported: need.unsupported,
+      };
+    });
+}
+
+/** Problems with the template steps of a flow, checked when publishing. */
+export async function templateProblems(workspaceId: number, graph: { nodes: { type: string; data?: unknown }[] }): Promise<string[]> {
+  const steps = graph.nodes.filter((n) => n.type === "template").map((n) => n.data as { name: string; language: string });
+  if (!steps.length) return [];
+  const known = await templatesForEditor(workspaceId);
+  const problems: string[] = [];
+  for (const s of steps) {
+    if (!s.name) continue; // "no template selected" is reported by validateForPublish
+    const t = known.find((k) => k.name === s.name && k.language === normLang(s.language));
+    if (!t) problems.push(`Template "${s.name}" (${s.language}) isn't on any of your WhatsApp numbers. Sync your templates, or pick another.`);
+    else if (!t.approved) problems.push(`Template "${s.name}" (${s.language}) isn't approved yet. Publish once Meta approves it.`);
+    else if (t.unsupported.length) problems.push(`Template "${s.name}" has parts that can't be sent from a flow yet (${t.unsupported.join(", ")}).`);
+  }
+  return [...new Set(problems)];
 }

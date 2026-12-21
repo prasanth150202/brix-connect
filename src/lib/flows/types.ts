@@ -11,6 +11,7 @@
  *   action    -> "next"
  *   delay     -> "next" (continues later, via a scheduled job)
  *   ai        -> "next" (after the AI's reply)
+ *   template  -> "sent" | "failed" (WhatsApp template message; "failed" also when the contact isn't on WhatsApp)
  *   booking   -> "next" (after sending the booking link)
  *   products  -> "next" (after sending the product cards)
  *   checkout  -> "next" (after placing the order, or saying the cart is empty)
@@ -105,6 +106,22 @@ export const nodeSchema = z.discriminatedUnion("type", [
   }),
   z.object({
     id,
+    type: z.literal("template"),
+    position,
+    data: z.object({
+      /** Which approved WhatsApp template to send; looked up on the contact's own WhatsApp number when it runs. */
+      name: z.string().max(512).default(""),
+      language: z.string().max(20).default(""),
+      /** Values for the body's {{1}}… in order. May use {{field}} for contact fields, e.g. {{name}}. */
+      params: z.array(z.string().max(300)).max(20).default([]),
+      /** Value for a text header's {{1}}. */
+      header: z.string().max(300).default(""),
+      /** Values for link buttons' {{1}}, in the order those buttons appear. */
+      buttonParams: z.array(z.string().max(300)).max(2).default([]),
+    }),
+  }),
+  z.object({
+    id,
     type: z.literal("booking"),
     position,
     data: z.object({ calendarId: z.number().int().nonnegative(), text: longText.default("Pick a time that suits you:") }),
@@ -162,6 +179,8 @@ export function outputHandles(node: FlowNode): string[] {
       return node.data.buttons.length ? node.data.buttons.map((b) => b.id) : ["next"];
     case "condition":
       return ["true", "false"];
+    case "template":
+      return ["sent", "failed"];
     default:
       return ["next"];
   }
@@ -182,6 +201,7 @@ export function validateForPublish(graph: FlowGraph): string[] {
       errors.push("An image block needs an https:// URL.");
     if (n.type === "input" && !n.data.prompt.trim()) errors.push("A question node has no question text.");
     if (n.type === "condition" && n.data.rules.length === 0) errors.push("A condition node has no rules.");
+    if (n.type === "template" && (!n.data.name || !n.data.language)) errors.push("A template step has no template selected.");
     if (n.type === "booking" && !n.data.calendarId) errors.push("A booking step has no calendar selected.");
     if (n.type === "action" && n.data.actions.some((a) => (a.type === "subscribe_sequence" || a.type === "unsubscribe_sequence") && !a.sequenceId))
       errors.push("A sequence action has no sequence selected.");

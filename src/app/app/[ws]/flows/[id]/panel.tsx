@@ -9,12 +9,26 @@ const smallBtn = "rounded-md border border-gray-300 px-2 py-1 text-xs hover:bg-g
 const removeBtn = "text-xs text-red-600 hover:underline";
 export const newId = (p: string) => `${p}_${Math.random().toString(36).slice(2, 10)}`;
 
+export type TemplateRef = {
+  name: string;
+  language: string;
+  body: string;
+  /** Approved on at least one of the account's WhatsApp numbers. */
+  approved: boolean;
+  bodyCount: number;
+  headerVariable: boolean;
+  urlButtons: number;
+  unsupported: string[];
+};
+
 /** Things in this account that actions can point to. */
 export type Refs = {
   sequences: { id: number; name: string }[];
   flows: { id: number; name: string }[];
   pipelines: { id: number; name: string; stages: { id: string; name: string }[] }[];
   calendars: { id: number; name: string }[];
+  /** WhatsApp templates on this account's numbers, one entry per name and language. */
+  templates?: TemplateRef[];
   /** Present only when the plan includes the store: unlocks the product and order steps. */
   store?: { categories: { id: number; name: string }[] };
 };
@@ -68,6 +82,7 @@ export function NodePanel(props: {
         {node.type === "action" ? <ActionFields node={node} refs={props.refs} onChange={props.onChange} /> : null}
         {node.type === "delay" ? <DelayFields node={node} onChange={props.onChange} /> : null}
         {node.type === "ai" ? <AiFields node={node} onChange={props.onChange} /> : null}
+        {node.type === "template" ? <TemplateFields node={node} templates={props.refs.templates ?? []} onChange={props.onChange} /> : null}
         {node.type === "booking" ? <BookingFields node={node} calendars={props.refs.calendars} onChange={props.onChange} /> : null}
         {node.type === "products" ? <ProductsFields node={node} categories={props.refs.store?.categories ?? []} onChange={props.onChange} /> : null}
         {node.type === "checkout" ? <CheckoutFields node={node} onChange={props.onChange} /> : null}
@@ -358,6 +373,84 @@ function DelayFields({ node, onChange }: { node: Of<"delay">; onChange: (d: Of<"
       <p className="text-[11px] text-gray-500">
         The flow continues after this time. It&apos;s skipped if an agent takes over the chat or the flow is republished meanwhile.
         On WhatsApp, messages more than 24 hours after the contact&apos;s last message need a template.
+      </p>
+    </>
+  );
+}
+
+function TemplateFields({
+  node,
+  templates,
+  onChange,
+}: {
+  node: Of<"template">;
+  templates: TemplateRef[];
+  onChange: (d: Of<"template">["data"]) => void;
+}) {
+  const d = node.data;
+  const chosen = templates.find((t) => t.name === d.name && t.language === d.language);
+  const approved = templates.filter((t) => t.approved);
+  const pick = (key: string) => {
+    const t = approved.find((x) => `${x.name}|${x.language}` === key);
+    if (!t) return onChange({ ...d, name: "", language: "", params: [], header: "", buttonParams: [] });
+    const fit = (xs: string[], n: number) => Array.from({ length: n }, (_, i) => xs[i] ?? "");
+    onChange({ ...d, name: t.name, language: t.language, params: fit(d.params, t.bodyCount), header: t.headerVariable ? d.header : "", buttonParams: fit(d.buttonParams, t.urlButtons) });
+  };
+  const set = (xs: string[], i: number, v: string) => xs.map((x, j) => (j === i ? v : x));
+  const valueHint = "Type text, or use a contact field like {{name}}. Empty values are sent as “-”.";
+  return (
+    <>
+      {approved.length === 0 && !d.name ? (
+        <p className="text-[11px] text-gray-500">No approved templates yet. Create one in WhatsApp templates and wait for Meta to approve it.</p>
+      ) : (
+        <Label text="Template" hint="Only approved templates are listed. It's sent from the contact's own WhatsApp number.">
+          <select className={input} value={d.name ? `${d.name}|${d.language}` : ""} onChange={(e) => pick(e.target.value)}>
+            <option value="">Choose a template…</option>
+            {d.name && !approved.some((t) => t.name === d.name && t.language === d.language) ? (
+              <option value={`${d.name}|${d.language}`}>
+                {d.name} ({d.language}) — not available
+              </option>
+            ) : null}
+            {approved.map((t) => (
+              <option key={`${t.name}|${t.language}`} value={`${t.name}|${t.language}`}>
+                {t.name} ({t.language})
+              </option>
+            ))}
+          </select>
+        </Label>
+      )}
+      {d.name && !chosen?.approved ? (
+        <p className="rounded-md bg-amber-50 px-2 py-1.5 text-[11px] text-amber-800">
+          This template isn&apos;t approved on any of your WhatsApp numbers, so this step will take the &ldquo;Not sent&rdquo; path.
+        </p>
+      ) : null}
+      {chosen?.unsupported.length ? (
+        <p className="rounded-md bg-amber-50 px-2 py-1.5 text-[11px] text-amber-800">
+          This template has parts that can&apos;t be sent from a flow yet ({chosen.unsupported.join(", ")}).
+        </p>
+      ) : null}
+      {chosen ? (
+        <>
+          <p className="whitespace-pre-wrap rounded-md bg-gray-50 px-2 py-1.5 text-xs text-gray-700">{chosen.body}</p>
+          {chosen.headerVariable ? (
+            <Label text="Header value" hint={valueHint}>
+              <input className={input} value={d.header} onChange={(e) => onChange({ ...d, header: e.target.value })} />
+            </Label>
+          ) : null}
+          {Array.from({ length: chosen.bodyCount }, (_, i) => (
+            <Label key={i} text={`Value for {{${i + 1}}}`} hint={i === 0 ? valueHint : undefined}>
+              <input className={input} value={d.params[i] ?? ""} onChange={(e) => onChange({ ...d, params: set(Array.from({ length: chosen.bodyCount }, (_, j) => d.params[j] ?? ""), i, e.target.value) })} placeholder="{{name}}" />
+            </Label>
+          ))}
+          {Array.from({ length: chosen.urlButtons }, (_, i) => (
+            <Label key={i} text={`Link button ${i + 1}: value for {{1}}`} hint="Added to the end of the button's link.">
+              <input className={input} value={d.buttonParams[i] ?? ""} onChange={(e) => onChange({ ...d, buttonParams: set(Array.from({ length: chosen.urlButtons }, (_, j) => d.buttonParams[j] ?? ""), i, e.target.value) })} />
+            </Label>
+          ))}
+        </>
+      ) : null}
+      <p className="text-[11px] text-gray-500">
+        Connect the two outputs: &ldquo;Sent&rdquo; continues the flow, &ldquo;Not sent&rdquo; runs when the contact isn&apos;t on WhatsApp or the template can&apos;t be sent. Replies to a template&apos;s buttons aren&apos;t routed by this step.
       </p>
     </>
   );

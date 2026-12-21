@@ -6,6 +6,7 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { requireManager } from "@/lib/auth";
+import { templateProblems } from "@/lib/wa-templates";
 import { cleanEdges, emptyFlowGraph, flowGraphSchema, validateForPublish } from "@/lib/flows/types";
 
 type Result = { ok: true; version?: number } | { ok: false; error: string; problems?: string[] };
@@ -95,7 +96,7 @@ export async function publishFlow(wsId: string, flowId: number, graph: unknown):
   const parsed = flowGraphSchema.safeParse(graph);
   if (!parsed.success) return { ok: false, error: `Flow is invalid: ${parsed.error.issues[0].message}` };
   const clean = cleanEdges(parsed.data);
-  const problems = validateForPublish(clean);
+  const problems = [...validateForPublish(clean), ...(await templateProblems(workspace.id, clean))];
   if (problems.length) return { ok: false, error: "Fix these before publishing:", problems };
 
   const flow = await ownFlow(workspace.id, flowId);

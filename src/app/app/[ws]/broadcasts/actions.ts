@@ -9,6 +9,7 @@ import { assertFeature, LimitError } from "@/lib/billing/entitlements";
 import { requireManager, requireWorkspace } from "@/lib/auth";
 import { audienceSize } from "@/lib/broadcasts";
 import { syncChannelTemplates } from "@/lib/wa-templates";
+import { templateInputs } from "@/lib/wa-template-spec";
 import { schedule } from "@/lib/jobs";
 
 const manager = (wsId: string) => requireManager(wsId, "manage broadcasts");
@@ -47,6 +48,9 @@ async function validate(workspaceId: number, draft: BroadcastDraft) {
       .from(schema.whatsappTemplates)
       .where(and(eq(schema.whatsappTemplates.id, d.content.templateId), eq(schema.whatsappTemplates.channelId, channel.id)));
     if (!tpl || tpl.status !== "APPROVED") return { ok: false as const, error: "Choose an approved template." };
+    const need = templateInputs(tpl.components);
+    if (need.headerVariable || need.urlButtonIndexes.length || need.unsupported.length)
+      return { ok: false as const, error: "This template needs a header or link value, or has parts, that broadcasts can't fill yet. Send it from a flow instead." };
     if (d.content.variables.length < tpl.paramCount || d.content.variables.slice(0, tpl.paramCount).some((v) => !v))
       return { ok: false as const, error: `Fill all ${tpl.paramCount} template variables.` };
   }
