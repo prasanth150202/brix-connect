@@ -29,6 +29,10 @@ export function checkProductionEnv(env: NodeJS.ProcessEnv = process.env): string
   if (env.DEFAULT_WHITELABEL_SLUG) problems.push("DEFAULT_WHITELABEL_SLUG: development only; remove it in production");
   // Meta is optional (Telegram and webchat work without it), but both values go together.
   if (!!env.META_APP_SECRET !== !!env.META_VERIFY_TOKEN) problems.push("META_APP_SECRET and META_VERIFY_TOKEN must be set together");
+  // "Connect with Facebook" needs the app id next to the secret. A configuration id alone is meaningless.
+  if (env.META_APP_ID && !env.META_APP_SECRET) problems.push("META_APP_ID needs META_APP_SECRET and META_VERIFY_TOKEN set too");
+  if (env.META_APP_ID && !/^[0-9]{5,30}$/.test(env.META_APP_ID)) problems.push("META_APP_ID: the numeric App ID from the Meta dashboard");
+  if (env.META_LOGIN_CONFIG_ID && !env.META_APP_ID) problems.push("META_LOGIN_CONFIG_ID needs META_APP_ID");
   return problems;
 }
 

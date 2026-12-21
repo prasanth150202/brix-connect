@@ -37,6 +37,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
 | `AUTH_SECRET`, `ENCRYPTION_KEY` | Two different generated secrets. **Back up `ENCRYPTION_KEY` safely**: without it, saved channel tokens and API keys can't be decrypted. |
 | `SMTP_*` | Your email provider's SMTP details |
 | `META_APP_SECRET`, `META_VERIFY_TOKEN` | From your Meta app (step 5). Leave empty until then; Telegram and website chat work without them. |
+| `META_APP_ID`, `META_LOGIN_CONFIG_ID` | Optional. Turn on the **Connect with Facebook** button on the Channels page (step 5). `META_LOGIN_CONFIG_ID` is only for apps that use Facebook Login for Business. |
 
 The app checks these at startup and refuses to start with a clear message if something is missing or unsafe.
 
@@ -67,7 +68,8 @@ Open `https://app.yourplatform.com/login` and sign in with that email; the one-t
    - Page: `messages`, `messaging_postbacks`, `messaging_referrals`, `feed`
    - Instagram: `messages`, `comments`
 4. Request advanced access for the permissions you use (`whatsapp_business_messaging`, `whatsapp_business_management`, `pages_messaging`, `pages_manage_metadata`, `pages_read_engagement`, `instagram_basic`, `instagram_manage_messages`, `instagram_manage_comments`), then complete Business Verification. Until approved, only people with roles on the app can message your bots.
-5. To offer one-click WhatsApp onboarding later, apply to become a Meta **Tech Provider**.
+5. **Connect with Facebook** (optional, no tokens to paste): set `META_APP_ID` (Settings → Basic). In Facebook Login (or Facebook Login for Business) → Settings, add `https://<PUBLIC_BASE_URL host>/api/meta/oauth/callback` under **Valid OAuth Redirect URIs**; for Login for Business also create a Configuration (user access token, the Pages and Instagram permissions) and put its id in `META_LOGIN_CONFIG_ID`. Customers then sign in, choose their Pages, and each Page connects as Messenger plus its linked Instagram account. Until the app passes App Review, only people with a role on the app can complete it.
+6. WhatsApp still uses the paste-in form. One-click WhatsApp onboarding is **Embedded Signup**, which needs Meta **Tech Provider** status; apply for it when you are ready.
 
 Telegram needs no platform setup: clients paste a @BotFather token on their Channels page.
 

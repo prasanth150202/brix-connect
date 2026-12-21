@@ -6,6 +6,7 @@ import { Badge, Card, PageHeader } from "@/components/ui";
 import { disconnectChannel } from "./actions";
 import { ConnectForms } from "./connect-forms";
 import { publicBaseUrl } from "@/lib/env";
+import { metaLoginConfigured } from "@/lib/meta-oauth";
 
 export const metadata: Metadata = { title: "Channels" };
 
@@ -26,8 +27,15 @@ function detail(c: typeof schema.channels.$inferSelect): string {
   }
 }
 
-export default async function ChannelsPage({ params }: { params: Promise<{ ws: string }> }) {
+export default async function ChannelsPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ ws: string }>;
+  searchParams: Promise<{ meta_ok?: string; meta_error?: string }>;
+}) {
   const { ws } = await params;
+  const { meta_ok: metaOk, meta_error: metaError } = await searchParams;
   const { workspace, role, session } = await requireWorkspace(ws);
   const manage = canManage(role);
   const channels = await db
@@ -38,10 +46,14 @@ export default async function ChannelsPage({ params }: { params: Promise<{ ws: s
   const isPlatformAdmin = !!(await getAdminRecord(session));
   const metaReady = !!process.env.META_APP_SECRET && !!process.env.META_VERIFY_TOKEN;
   const base = publicBaseUrl() ?? "";
+  const facebookLogin = metaLoginConfigured() && !!base;
 
   return (
     <div className="max-w-3xl space-y-6">
       <PageHeader title="Channels" description="Where your bot talks to people. Each channel's messages arrive in the same inbox." />
+
+      {metaOk ? <p className="rounded-md bg-green-50 px-4 py-3 text-sm text-green-900">Connected: {metaOk}</p> : null}
+      {metaError ? <p className="rounded-md bg-red-50 px-4 py-3 text-sm text-red-800">{metaError}</p> : null}
 
       <Card>
         <h2 className="mb-3 font-semibold">Connected</h2>
@@ -75,6 +87,25 @@ export default async function ChannelsPage({ params }: { params: Promise<{ ws: s
               WhatsApp, Messenger and Instagram need the platform&apos;s Meta app to be configured (META_APP_SECRET and
               META_VERIFY_TOKEN). Telegram works without it.
             </p>
+          ) : null}
+          {facebookLogin ? (
+            <div className="rounded-xl border border-border bg-surface p-5">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <h3 className="font-semibold">Facebook Pages and Instagram</h3>
+                  <p className="mt-0.5 text-sm text-muted">
+                    Sign in with Facebook, choose your Pages, and each Page connects as Messenger, plus its linked Instagram account.
+                    No tokens to copy.
+                  </p>
+                </div>
+                <a
+                  href={`/api/meta/oauth/start?ws=${workspace.id}`}
+                  className="inline-flex shrink-0 items-center rounded-md bg-[#1877f2] px-3 py-2 text-sm font-medium text-white hover:opacity-90"
+                >
+                  Connect with Facebook
+                </a>
+              </div>
+            </div>
           ) : null}
           <ConnectForms wsId={String(workspace.id)} />
         </>
