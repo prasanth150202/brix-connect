@@ -5,6 +5,7 @@ import { db, schema } from "@/db";
 import { parseCommentWebhook, parseMetaMessagingWebhook } from "@/lib/channels/meta";
 import { parseWhatsAppWebhook, type ParsedEvent } from "@/lib/channels/whatsapp";
 import { enqueue } from "@/lib/queue";
+import { applyTemplateStatusUpdates, parseTemplateStatusWebhook } from "@/lib/wa-templates";
 
 /**
  * One callback URL for the platform's Meta app: WhatsApp Cloud API, Messenger and
@@ -43,6 +44,8 @@ export async function POST(request: NextRequest) {
 
   let parsed: (ParsedEvent & { type: "whatsapp" | "messenger" | "instagram" })[] = [];
   if (body.object === "whatsapp_business_account") {
+    // Template approvals and rejections have no contact, so they skip the queue: one cheap, idempotent update.
+    await applyTemplateStatusUpdates(parseTemplateStatusWebhook(body));
     parsed = parseWhatsAppWebhook(body).map((e) => ({ ...e, type: "whatsapp" as const }));
   } else if (body.object === "page" || body.object === "instagram") {
     parsed = [...parseMetaMessagingWebhook(body), ...parseCommentWebhook(body)].map((e) => ({ ...e, type: e.platform }));

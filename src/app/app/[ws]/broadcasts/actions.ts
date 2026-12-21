@@ -8,8 +8,7 @@ import { db, schema } from "@/db";
 import { assertFeature, LimitError } from "@/lib/billing/entitlements";
 import { requireManager, requireWorkspace } from "@/lib/auth";
 import { audienceSize } from "@/lib/broadcasts";
-import { fetchWhatsAppTemplates, templateBody } from "@/lib/channels/whatsapp";
-import { secretOf } from "@/lib/crypto";
+import { syncChannelTemplates } from "@/lib/wa-templates";
 import { schedule } from "@/lib/jobs";
 
 const manager = (wsId: string) => requireManager(wsId, "manage broadcasts");
@@ -121,18 +120,9 @@ export async function syncTemplates(wsId: string, channelId: number): Promise<{ 
     .from(schema.channels)
     .where(and(eq(schema.channels.id, channelId), eq(schema.channels.workspaceId, workspace.id), eq(schema.channels.type, "whatsapp")));
   if (!channel?.active) return { error: "WhatsApp channel not found." };
-  const r = await fetchWhatsAppTemplates(String(channel.config.wabaId ?? ""), secretOf(channel, "accessToken"));
-  if (!r.ok) return { error: `Meta: ${r.error}` };
-
-  const now = new Date();
-  for (const t of r.data) {
-    const { body, paramCount } = templateBody(t.components);
-    const values = { status: t.status, category: t.category ?? null, body, paramCount, components: t.components ?? [], syncedAt: now };
-    await db
-      .insert(schema.whatsappTemplates)
-      .values({ channelId: channel.id, name: t.name, language: t.language, ...values })
-      .onConflictDoUpdate({ target: [schema.whatsappTemplates.channelId, schema.whatsappTemplates.name, schema.whatsappTemplates.language], set: values });
-  }
+  const r = await syncChannelTemplates(channel);
+  if (!r.ok) return { error: r.error };
   revalidatePath(`/app/${workspace.id}/broadcasts`);
-  return { count: r.data.length };
+  revalidatePath(`/app/${workspace.id}/whatsapp-templates`);
+  return { count: r.count };
 }

@@ -23,14 +23,57 @@ export async function verifyWhatsApp(phoneNumberId: string, wabaId: string, toke
 
 export type TemplateRef = { name: string; language: string; params: string[] };
 
-type MetaTemplate = { name: string; language: string; status: string; category?: string; components?: { type: string; text?: string }[] };
+export type MetaTemplate = {
+  id?: string;
+  name: string;
+  language: string;
+  status: string;
+  category?: string;
+  components?: { type: string; text?: string }[];
+};
 
+const MAX_TEMPLATE_PAGES = 20;
+
+/** Every template on the business account. Follows Meta's paging cursor (never a URL it hands back). */
 export async function fetchWhatsAppTemplates(wabaId: string, token: string): Promise<ApiResult<MetaTemplate[]>> {
-  const r = await callJson<{ data?: MetaTemplate[] }>(
-    graphUrl(`${encodeURIComponent(wabaId)}/message_templates?fields=name,language,status,category,components&limit=200`),
-    { token },
-  );
-  return r.ok ? { ok: true, data: r.data.data ?? [] } : r;
+  const all: MetaTemplate[] = [];
+  let after = "";
+  for (let page = 0; page < MAX_TEMPLATE_PAGES; page++) {
+    const r = await callJson<{ data?: MetaTemplate[]; paging?: { cursors?: { after?: string }; next?: string } }>(
+      graphUrl(
+        `${encodeURIComponent(wabaId)}/message_templates?fields=id,name,language,status,category,components&limit=100${after ? `&after=${encodeURIComponent(after)}` : ""}`,
+      ),
+      { token },
+    );
+    if (!r.ok) return r;
+    all.push(...(r.data.data ?? []));
+    after = r.data.paging?.next ? (r.data.paging.cursors?.after ?? "") : "";
+    if (!after) return { ok: true, data: all };
+  }
+  // Too many pages to be sure we have them all: report failure rather than a partial list.
+  return { ok: false, error: "Too many templates to load in one go." };
+}
+
+export type CreatedTemplate = { id?: string; status?: string; category?: string };
+
+/** Submit a new template for review. */
+export function createWhatsAppTemplate(
+  wabaId: string,
+  token: string,
+  t: { name: string; language: string; category: string; components: unknown[] },
+): Promise<ApiResult<CreatedTemplate>> {
+  return callJson<CreatedTemplate>(graphUrl(`${encodeURIComponent(wabaId)}/message_templates`), { token, body: t });
+}
+
+/** Replace an existing template's components (Meta re-reviews it). */
+export function editWhatsAppTemplate(templateId: string, token: string, components: unknown[]): Promise<ApiResult<{ success?: boolean }>> {
+  return callJson<{ success?: boolean }>(graphUrl(encodeURIComponent(templateId)), { token, body: { components } });
+}
+
+/** Delete one language of a template. */
+export function deleteWhatsAppTemplate(wabaId: string, token: string, name: string, templateId: string): Promise<ApiResult<{ success?: boolean }>> {
+  const q = new URLSearchParams({ hsm_id: templateId, name });
+  return callJson<{ success?: boolean }>(graphUrl(`${encodeURIComponent(wabaId)}/message_templates?${q}`), { method: "DELETE", token });
 }
 
 /** Body text of a template and how many {{n}} variables it takes. */

@@ -64,6 +64,13 @@
       "when": 1797845921575,
       "tag": "0008_password_login",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797850815472,
+      "tag": "0009_whatsapp_template_status",
+      "breakpoints": true
     }
   ]
 }

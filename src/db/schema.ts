@@ -614,6 +614,12 @@ export const whatsappTemplates = pgTable(
     body: text("body").notNull().default(""),
     paramCount: integer("param_count").notNull().default(0),
     components: jsonb("components").$type<unknown[]>().notNull().default([]),
+    /** Meta's id for the template; needed to edit it. */
+    metaId: text("meta_id"),
+    /** Why Meta rejected (or paused) it, from the status webhook. */
+    reason: text("reason"),
+    /** When `status` was last set, so a late retry of an older webhook can't overwrite a newer one. */
+    statusAt: timestamp("status_at", { withTimezone: true }),
     syncedAt: timestamp("synced_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("wa_templates_uq").on(t.channelId, t.name, t.language)],

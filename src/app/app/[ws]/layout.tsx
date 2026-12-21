@@ -43,6 +43,7 @@ export default async function WorkspaceLayout({
     { href: `${base}/ai`, label: "AI Center" },
     { href: `${base}/flows`, label: "Flows" },
     { href: `${base}/broadcasts`, label: "Broadcasts" },
+    { href: `${base}/whatsapp-templates`, label: "WhatsApp templates" },
     { href: `${base}/tools`, label: "Tools" },
     { href: `${base}/channels`, label: "Channels" },
     { href: `${base}/team`, label: "Team" },
