@@ -1,5 +1,5 @@
 import "server-only";
-import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHmac, randomBytes } from "node:crypto";
 
 /**
  * AES-256-GCM for secrets at rest (channel access tokens, bot tokens).
@@ -25,6 +25,11 @@ export function decrypt(sealed: string): string {
   const decipher = createDecipheriv("aes-256-gcm", key(), Buffer.from(iv, "base64url"));
   decipher.setAuthTag(Buffer.from(tag, "base64url"));
   return Buffer.concat([decipher.update(Buffer.from(data, "base64url")), decipher.final()]).toString("utf8");
+}
+
+/** A stable, unguessable value for `purpose`, for secrets we can recompute instead of storing. */
+export function derivedKey(purpose: string): string {
+  return createHmac("sha256", key()).update(purpose).digest("base64url");
 }
 
 export function encryptAll(secrets: Record<string, string>): Record<string, string> {

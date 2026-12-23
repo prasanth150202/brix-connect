@@ -2,7 +2,7 @@
 
 import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
-import { and, eq } from "drizzle-orm";
+import { and, eq, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { requireManager } from "@/lib/auth";
@@ -10,7 +10,8 @@ import { secretOf } from "@/lib/crypto";
 import { upsertChannel } from "@/lib/channels/connect";
 import { connectInstagramAccount, connectMessengerPage } from "@/lib/channels/meta-login";
 import { telegramDeleteWebhook, telegramGetMe, telegramSetWebhook } from "@/lib/channels/telegram";
-import { verifyWhatsApp } from "@/lib/channels/whatsapp";
+import { clearWhatsAppCallback, verifyWhatsApp } from "@/lib/channels/whatsapp";
+import { callbackFor } from "@/lib/channels/whatsapp-callback";
 import { publicBaseUrl } from "@/lib/env";
 
 export type ConnectState = { error?: string; connected?: string } | undefined;
@@ -29,7 +30,7 @@ export async function connectWhatsApp(wsId: string, _: ConnectState, form: FormD
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const { phoneNumberId, wabaId, accessToken } = parsed.data;
 
-  const check = await verifyWhatsApp(phoneNumberId, wabaId, accessToken);
+  const check = await verifyWhatsApp(phoneNumberId, wabaId, accessToken, callbackFor(wabaId));
   if (!check.ok) return { error: `Meta rejected these details: ${check.error}` };
   const label = check.data.verifiedName ? `${check.data.verifiedName} (${check.data.displayPhone})` : check.data.displayPhone || phoneNumberId;
   const r = await upsertChannel({
@@ -110,6 +111,27 @@ export async function disconnectChannel(wsId: string, channelId: number) {
   if (channel.type === "telegram") {
     try {
       await telegramDeleteWebhook(secretOf(channel, "botToken"));
+    } catch {
+      /* best effort */
+    }
+  }
+  if (channel.type === "whatsapp" && channel.active && channel.config.wabaId) {
+    // Numbers on one business account share the private callback: release it with the last one.
+    const wabaId = String(channel.config.wabaId);
+    const [sibling] = await db
+      .select({ id: schema.channels.id })
+      .from(schema.channels)
+      .where(
+        and(
+          eq(schema.channels.type, "whatsapp"),
+          eq(schema.channels.active, true),
+          ne(schema.channels.id, channel.id),
+          sql`${schema.channels.config}->>'wabaId' = ${wabaId}`,
+        ),
+      )
+      .limit(1);
+    try {
+      if (!sibling) await clearWhatsAppCallback(wabaId, secretOf(channel, "accessToken"));
     } catch {
       /* best effort */
     }

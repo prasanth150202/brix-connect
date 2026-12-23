@@ -1,15 +1,15 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
-import { and, eq, inArray } from "drizzle-orm";
-import { db, schema } from "@/db";
+import { enqueueForChannels, type InboundEvent } from "@/lib/channels/inbound";
 import { parseCommentWebhook, parseMetaMessagingWebhook } from "@/lib/channels/meta";
-import { parseWhatsAppWebhook, type ParsedEvent } from "@/lib/channels/whatsapp";
-import { enqueue } from "@/lib/queue";
+import { parseWhatsAppWebhook } from "@/lib/channels/whatsapp";
 import { applyTemplateStatusUpdates, parseTemplateStatusWebhook } from "@/lib/wa-templates";
 
 /**
  * One callback URL for the platform's Meta app: WhatsApp Cloud API, Messenger and
  * Instagram all post here. Configure it in the Meta app with META_VERIFY_TOKEN.
+ * WhatsApp messages from connected numbers normally go to their private URL instead
+ * (webhooks/whatsapp), which also works for numbers on a customer's own Meta app.
  */
 
 /** Meta's subscription check. */
@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
     return new Response("Bad JSON", { status: 400 });
   }
 
-  let parsed: (ParsedEvent & { type: "whatsapp" | "messenger" | "instagram" })[] = [];
+  let parsed: InboundEvent[] = [];
   if (body.object === "whatsapp_business_account") {
     // Template approvals and rejections have no contact, so they skip the queue: one cheap, idempotent update.
     await applyTemplateStatusUpdates(parseTemplateStatusWebhook(body));
@@ -51,25 +51,7 @@ export async function POST(request: NextRequest) {
     parsed = [...parseMetaMessagingWebhook(body), ...parseCommentWebhook(body)].map((e) => ({ ...e, type: e.platform }));
   }
 
-  if (parsed.length) {
-    // Map provider ids (phone number id / page id / IG account id) to our channels.
-    const channels = await db
-      .select({ id: schema.channels.id, type: schema.channels.type, externalId: schema.channels.externalId })
-      .from(schema.channels)
-      .where(
-        and(
-          inArray(schema.channels.externalId, [...new Set(parsed.map((p) => p.channelExternalId))]),
-          eq(schema.channels.active, true),
-        ),
-      );
-    const rows = parsed.flatMap((p) => {
-      const ch = channels.find((c) => c.type === p.type && c.externalId === p.channelExternalId);
-      return ch
-        ? [{ channelId: ch.id, contactKey: `${ch.id}:${p.contactKeySuffix}`, providerEventId: p.providerEventId, payload: p.event }]
-        : [];
-    });
-    await enqueue(rows);
-  }
+  await enqueueForChannels(parsed);
   // Always acknowledge quickly; Meta retries (and eventually disables) slow or failing webhooks.
   return NextResponse.json({ ok: true });
 }

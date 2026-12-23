@@ -68,6 +68,10 @@ export function ConnectForms({ wsId }: { wsId: string }) {
             <li>In Meta Business Suite, add the phone number to a WhatsApp Business Account.</li>
             <li>In the Meta app dashboard, open WhatsApp → API Setup to see the Phone number ID and WhatsApp Business Account ID.</li>
             <li>Create a System User in Business Settings with the whatsapp_business_messaging permission and generate a permanent token.</li>
+            <li>
+              In that same Meta app, set the platform&apos;s webhook URL and verify token, subscribe to messages, and publish the app.
+              Meta doesn&apos;t deliver real messages for unpublished apps.
+            </li>
           </ol>
         }
       >

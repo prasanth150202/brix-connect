@@ -5,16 +5,26 @@ import type { NormalizedEvent } from "./types";
 
 /* ---------------- Connecting ---------------- */
 
-export async function verifyWhatsApp(phoneNumberId: string, wabaId: string, token: string) {
+/** `callback`: where Meta should send this account's messages, instead of the app's common URL. */
+export async function verifyWhatsApp(phoneNumberId: string, wabaId: string, token: string, callback: { url: string; verifyToken: string } | null = null) {
   const info = await callJson<{ display_phone_number?: string; verified_name?: string }>(
     graphUrl(`${encodeURIComponent(phoneNumberId)}?fields=display_phone_number,verified_name`),
     { token },
   );
   if (!info.ok) return info;
-  // Subscribe our app to the business account's webhooks.
-  const sub = await callJson(graphUrl(`${encodeURIComponent(wabaId)}/subscribed_apps`), { method: "POST", token, body: {} });
+  // Subscribe the token's app to the business account's webhooks.
+  const sub = await callJson(graphUrl(`${encodeURIComponent(wabaId)}/subscribed_apps`), {
+    method: "POST",
+    token,
+    body: callback ? { override_callback_uri: callback.url, verify_token: callback.verifyToken } : {},
+  });
   if (!sub.ok) return { ok: false as const, error: `Number found, but subscribing to its webhooks failed: ${sub.error}` };
   return { ok: true as const, data: { displayPhone: info.data.display_phone_number ?? "", verifiedName: info.data.verified_name ?? "" } };
+}
+
+/** Subscribing again without an override sends the account's messages back to the app's common URL. */
+export async function clearWhatsAppCallback(wabaId: string, token: string) {
+  return callJson(graphUrl(`${encodeURIComponent(wabaId)}/subscribed_apps`), { method: "POST", token, body: {} });
 }
 
 /* ---------------- Sending ---------------- */
