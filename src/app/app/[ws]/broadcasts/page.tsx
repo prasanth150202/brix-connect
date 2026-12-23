@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { formatDateTime } from "@/lib/dates";
 import { canManage, requireWorkspace } from "@/lib/auth";
 import { Badge, ButtonLink, Card, PageHeader, Table, Td } from "@/components/ui";
 import { SyncTemplatesButton } from "./sync-button";
@@ -62,7 +63,7 @@ export default async function BroadcastsPage({ params }: { params: Promise<{ ws:
               <Badge tone={tone[b.status]}>{b.status}</Badge>
             </Td>
             <Td>{b.status === "scheduled" ? "—" : `${sent} / ${total}`}</Td>
-            <Td className="text-muted">{(b.scheduledAt ?? b.createdAt).toLocaleString()}</Td>
+            <Td className="text-muted">{formatDateTime(b.scheduledAt ?? b.createdAt, workspace.timezone)}</Td>
           </tr>
         ))}
       </Table>

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { desc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { formatDateTime } from "@/lib/dates";
 import { canManage, requireWorkspace } from "@/lib/auth";
 import { RULE_EVENTS } from "@/lib/automations";
 import { Badge, PageHeader, Table, Td } from "@/components/ui";
@@ -44,7 +45,7 @@ export default async function AutomationsPage({ params }: { params: Promise<{ ws
               {r.eventFilter ? `: “${r.eventFilter}”` : ""}
             </Td>
             <Td>{r.runCount}</Td>
-            <Td className="text-muted">{r.lastRunAt?.toLocaleString() ?? "Never"}</Td>
+            <Td className="text-muted">{r.lastRunAt ? formatDateTime(r.lastRunAt, workspace.timezone) : "Never"}</Td>
             <Td>
               {manage ? (
                 <form action={setRuleActive.bind(null, wsId, r.id, !r.active)}>

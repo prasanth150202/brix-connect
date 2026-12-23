@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { and, asc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { formatDate } from "@/lib/dates";
 import { canManage, requireWorkspace } from "@/lib/auth";
 import { getEntitlements, usage } from "@/lib/billing/entitlements";
 import { limitLabel, limitPhrase, money, STATUS_LABEL } from "@/lib/billing/format";
@@ -81,11 +82,11 @@ export default async function BillingPage({ params }: { params: Promise<{ ws: st
           <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
             <Badge tone={ent.ok ? "green" : "red"}>{STATUS_LABEL[workspace.subscriptionStatus]}</Badge>
             {workspace.subscriptionStatus === "trialing" && workspace.trialEndsAt ? (
-              <span className="text-muted">Trial ends {workspace.trialEndsAt.toLocaleDateString()}</span>
+              <span className="text-muted">Trial ends {formatDate(workspace.trialEndsAt, workspace.timezone)}</span>
             ) : null}
             {workspace.currentPeriodEnd && workspace.subscriptionStatus !== "trialing" ? (
               <span className="text-muted">
-                {workspace.subscriptionStatus === "cancelled" ? "Access until" : "Renews"} {workspace.currentPeriodEnd.toLocaleDateString()}
+                {workspace.subscriptionStatus === "cancelled" ? "Access until" : "Renews"} {formatDate(workspace.currentPeriodEnd, workspace.timezone)}
               </span>
             ) : null}
           </div>

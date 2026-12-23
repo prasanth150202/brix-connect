@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { formatDate } from "@/lib/dates";
 import { canManage, requireWorkspace } from "@/lib/auth";
 import { Badge, Button, Input, PageHeader, Table, Td } from "@/components/ui";
 import { createFlow, deleteFlow, duplicateFlow } from "./actions";
@@ -60,7 +61,7 @@ export default async function FlowsPage({ params }: { params: Promise<{ ws: stri
               <Td>{f.published ? <Badge tone="green">Live · v{f.publishedVersion}</Badge> : <Badge>Draft</Badge>}</Td>
               <Td className="max-w-48 truncate text-muted">{kws.length ? kws.join(", ") : "—"}</Td>
               <Td>{uses.length ? uses.join(", ") : "—"}</Td>
-              <Td className="text-muted">{f.updatedAt.toLocaleDateString()}</Td>
+              <Td className="text-muted">{formatDate(f.updatedAt, workspace.timezone)}</Td>
               <Td className="whitespace-nowrap text-right">
                 <Link href={`/app/${wsId}/flows/${f.id}`} className="mr-3 text-link hover:underline">
                   Edit

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, asc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { formatDate } from "@/lib/dates";
 import { requireAdmin } from "@/lib/auth";
 import { getEntitlements, usage } from "@/lib/billing/entitlements";
 import { limitLabel, money, STATUS_LABEL } from "@/lib/billing/format";
@@ -51,13 +52,13 @@ export default async function ManageWorkspace({ params }: { params: Promise<{ id
           {ws.trialEndsAt ? (
             <>
               <dt className="text-muted">Trial ends</dt>
-              <dd>{ws.trialEndsAt.toLocaleDateString()}</dd>
+              <dd>{formatDate(ws.trialEndsAt, ws.timezone)}</dd>
             </>
           ) : null}
           {ws.currentPeriodEnd ? (
             <>
               <dt className="text-muted">Paid until</dt>
-              <dd>{ws.currentPeriodEnd.toLocaleDateString()}</dd>
+              <dd>{formatDate(ws.currentPeriodEnd, ws.timezone)}</dd>
             </>
           ) : null}
           {ws.providerSubscriptionId ? (

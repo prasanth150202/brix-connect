@@ -1,7 +1,4 @@
 import "server-only";
-import { and, eq, isNull } from "drizzle-orm";
-import { db, schema } from "@/db";
-import { canManage, hasAdminPermission } from "@/lib/auth";
 import { callJson, graphUrl } from "./http";
 import { upsertChannel } from "./connect";
 import { verifyInstagram, verifyMessengerPage } from "./meta";
@@ -106,31 +103,4 @@ export async function connectGrantedPages(workspaceId: number, pages: GrantedPag
     }
   }
   return out;
-}
-
-/**
- * Re-check, with no session cookie, that the user who started the flow may still manage the
- * workspace. The callback can land on a different host than the one the user is signed in on.
- */
-export async function userMayConnect(userId: number, workspaceId: number): Promise<boolean> {
-  const [user] = await db.select().from(schema.users).where(eq(schema.users.id, userId)).limit(1);
-  if (!user || user.blocked) return false;
-  const [ws] = await db
-    .select()
-    .from(schema.workspaces)
-    .where(and(eq(schema.workspaces.id, workspaceId), eq(schema.workspaces.whitelabelId, user.whitelabelId), isNull(schema.workspaces.deletedAt)))
-    .limit(1);
-  if (!ws) return false;
-  const [member] = await db
-    .select({ role: schema.workspaceMembers.role })
-    .from(schema.workspaceMembers)
-    .where(and(eq(schema.workspaceMembers.workspaceId, workspaceId), eq(schema.workspaceMembers.userId, userId)))
-    .limit(1);
-  if (member) return canManage(member.role);
-  const [admin] = await db
-    .select()
-    .from(schema.whitelabelAdmins)
-    .where(and(eq(schema.whitelabelAdmins.userId, userId), eq(schema.whitelabelAdmins.whitelabelId, user.whitelabelId)))
-    .limit(1);
-  return hasAdminPermission(admin ?? null, "workspaces");
 }

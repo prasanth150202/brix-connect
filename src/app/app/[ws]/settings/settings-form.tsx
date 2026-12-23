@@ -55,7 +55,7 @@ export function SettingsForm({
           </Field>
         </div>
         <div className="grid gap-4 sm:grid-cols-3">
-          <Field label="Timezone" hint="Used when a contact's timezone is unknown.">
+          <Field label="Timezone" hint="Dates in the app are shown in this timezone. Also used when a contact's is unknown.">
             <Input name="timezone" defaultValue={initial.timezone} />
           </Field>
           <Field label="Default country" hint="Two-letter code, e.g. IN">

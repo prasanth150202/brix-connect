@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { formatDate, formatRecent } from "@/lib/dates";
 import type { ConversationDetail, ConversationSummary, InboxFilter } from "@/lib/inbox";
 import {
   addContactTag,
@@ -24,17 +25,10 @@ const FILTERS: { id: InboxFilter; label: string }[] = [
   { id: "archived", label: "Archived" },
 ];
 
-function timeLabel(iso: string | null) {
-  if (!iso) return "";
-  const d = new Date(iso);
-  const today = new Date();
-  return d.toDateString() === today.toDateString()
-    ? d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-    : d.toLocaleDateString([], { month: "short", day: "numeric" });
-}
-
 export function Inbox(props: {
   wsId: string;
+  /** The account's time zone; every time in the inbox is shown in it. */
+  timezone: string;
   currentUserId: number;
   readOnly: boolean;
   initialConversations: ConversationSummary[];
@@ -141,7 +135,7 @@ export function Inbox(props: {
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="truncate text-sm font-medium">{c.contactName || "Unknown"}</span>
-                  <span className="shrink-0 text-xs text-muted">{timeLabel(c.lastMessageAt)}</span>
+                  <span className="shrink-0 text-xs text-muted">{c.lastMessageAt ? formatRecent(c.lastMessageAt, props.timezone) : ""}</span>
                 </div>
                 <div className="mt-0.5 flex items-center justify-between gap-2">
                   <span className="truncate text-xs text-muted">{c.preview}</span>
@@ -164,6 +158,7 @@ export function Inbox(props: {
       <section className={`${mobileThread ? "flex" : "hidden md:flex"} min-w-0 flex-1 flex-col bg-background`}>
         {current ? (
           <Thread
+            timezone={props.timezone}
             key={current.conversation.id}
             detail={current}
             members={props.members}
@@ -190,6 +185,7 @@ export function Inbox(props: {
       {/* Contact */}
       {current ? (
         <ContactPanel
+          timezone={props.timezone}
           detail={current}
           open={detailsOpen}
           onClose={() => setDetailsOpen(false)}
@@ -204,6 +200,7 @@ export function Inbox(props: {
 }
 
 function Thread(props: {
+  timezone: string;
   detail: ConversationDetail;
   members: Member[];
   flows: Flow[];
@@ -304,7 +301,7 @@ function Thread(props: {
           if (m.senderType === "system") {
             return (
               <p key={m.id} className="py-1 text-center text-xs italic text-muted">
-                {m.content.text} · {timeLabel(m.createdAt)}
+                {m.content.text} · {formatRecent(m.createdAt, props.timezone)}
               </p>
             );
           }
@@ -344,7 +341,7 @@ function Thread(props: {
               ) : null}
               <span className="mt-0.5 text-[11px] text-muted">
                 {mine ? (m.senderType === "bot" ? "Bot" : m.senderName || "Agent") + " · " : ""}
-                {timeLabel(m.createdAt)}
+                {formatRecent(m.createdAt, props.timezone)}
                 {m.status === "failed" ? <span className="text-red-600"> · failed: {m.error}</span> : null}
               </span>
             </div>
@@ -388,6 +385,7 @@ function Thread(props: {
 }
 
 function ContactPanel(props: {
+  timezone: string;
   detail: ConversationDetail;
   open: boolean;
   onClose: () => void;
@@ -423,7 +421,7 @@ function ContactPanel(props: {
         </div>
         <p className="font-medium">{c.name || "Unknown"}</p>
         <p className="text-xs text-muted">
-          {c.channel} · since {new Date(c.createdAt).toLocaleDateString()}
+          {c.channel} · since {formatDate(c.createdAt, props.timezone)}
         </p>
       </div>
 

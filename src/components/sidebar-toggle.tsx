@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { savePref } from "@/lib/prefs";
 
 function subscribe(cb: () => void) {
   const obs = new MutationObserver(cb);
@@ -9,7 +10,7 @@ function subscribe(cb: () => void) {
 }
 const collapsed = () => document.documentElement.dataset.sidebar === "collapsed";
 
-/** Collapses the desktop sidebar to an icon rail. The choice is kept in localStorage and applied before paint by the root layout's script. */
+/** Collapses the desktop sidebar to an icon rail. The root layout applies the saved choice (see lib/prefs). */
 export function SidebarToggle({ className = "" }: { className?: string }) {
   const isCollapsed = useSyncExternalStore(subscribe, collapsed, () => false);
   return (
@@ -22,9 +23,7 @@ export function SidebarToggle({ className = "" }: { className?: string }) {
         const next = isCollapsed ? "" : "collapsed";
         if (next) document.documentElement.dataset.sidebar = next;
         else delete document.documentElement.dataset.sidebar;
-        try {
-          localStorage.setItem("sidebar", next);
-        } catch {}
+        savePref("sidebar", next);
       }}
       className={`grid size-8 shrink-0 place-items-center rounded-lg text-white/60 transition hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-accent ${className}`}
     >

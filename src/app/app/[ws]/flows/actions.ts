@@ -65,11 +65,12 @@ export async function saveAsCopy(wsId: string, flowId: number, graph: unknown): 
 
 export async function deleteFlow(wsId: string, flowId: number) {
   const { workspace } = await editable(wsId);
+  if (!(await ownFlow(workspace.id, flowId))) return;
   await db
     .update(schema.flows)
     .set({ deletedAt: new Date() })
     .where(and(eq(schema.flows.id, flowId), eq(schema.flows.workspaceId, workspace.id)));
-  await db.delete(schema.keywordTriggers).where(eq(schema.keywordTriggers.flowId, flowId));
+  await db.delete(schema.keywordTriggers).where(and(eq(schema.keywordTriggers.flowId, flowId), eq(schema.keywordTriggers.workspaceId, workspace.id)));
   // Don't leave the account pointing at a deleted flow.
   await db
     .update(schema.workspaces)

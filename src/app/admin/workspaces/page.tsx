@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { and, desc, eq, ilike, isNull, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { formatDate } from "@/lib/dates";
 import { requireAdmin } from "@/lib/auth";
 import { Badge, Input, PageHeader, Table, Td } from "@/components/ui";
 import { adminDeleteWorkspace, toggleWorkspaceActive } from "../actions";
@@ -71,7 +72,7 @@ export default async function AdminWorkspaces({ searchParams }: { searchParams: 
             </Td>
             <Td>{ws.active ? <Badge tone="green">Active</Badge> : <Badge tone="red">Deactivated</Badge>}</Td>
             <Td>{contacts}</Td>
-            <Td className="text-muted">{ws.createdAt.toLocaleDateString()}</Td>
+            <Td className="text-muted">{formatDate(ws.createdAt, ws.timezone)}</Td>
             <Td className="text-muted">{ownerEmail ?? "—"}</Td>
             <Td className="whitespace-nowrap text-right">
               <Link href={`/admin/workspaces/${ws.id}`} className="mr-3 text-link hover:underline">

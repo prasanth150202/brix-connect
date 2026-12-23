@@ -90,14 +90,14 @@ export default async function SettingsPage({ params }: { params: Promise<{ ws: s
             Webhooks &amp; API docs
           </ButtonLink>
         </div>
-        <dl className="grid grid-cols-[10rem_1fr] gap-y-2 text-sm">
+        <dl className="grid grid-cols-[6rem_minmax(0,1fr)] sm:grid-cols-[10rem_minmax(0,1fr)] gap-y-2 text-sm">
           <dt className="text-muted">Account ID</dt>
           <dd className="font-mono">{workspace.id}</dd>
           {manage ? (
             <>
               <dt className="text-muted">API key</dt>
-              <dd className="flex items-center gap-3">
-                <code className="rounded bg-gray-100 px-2 py-1 font-mono text-xs">{workspace.apiKey}</code>
+              <dd className="flex flex-wrap items-center gap-3">
+                <code className="min-w-0 break-all rounded bg-gray-100 px-2 py-1 font-mono text-xs">{workspace.apiKey}</code>
                 <form action={regenerateApiKey.bind(null, wsId)}>
                   <button className="text-xs text-link hover:underline">Regenerate</button>
                 </form>

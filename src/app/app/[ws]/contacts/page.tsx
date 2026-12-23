@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { and, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { formatDateTime } from "@/lib/dates";
 import { requireWorkspace } from "@/lib/auth";
 import { Badge, Input, PageHeader, Select, Table, Td, Button } from "@/components/ui";
 import { ImportPanel, TagCell } from "./tools";
@@ -98,7 +99,7 @@ export default async function ContactsPage({
               <TagCell wsId={String(workspace.id)} contactId={c.id} tags={tagsByContact.get(c.id) ?? []} suggestions="all" readOnly={readOnly} />
             </Td>
             <Td>{c.subscribed ? "Yes" : "No"}</Td>
-            <Td className="whitespace-nowrap text-muted">{c.lastInteractionAt?.toLocaleString() ?? "—"}</Td>
+            <Td className="whitespace-nowrap text-muted">{c.lastInteractionAt ? formatDateTime(c.lastInteractionAt, workspace.timezone) : "—"}</Td>
           </tr>
         ))}
       </Table>

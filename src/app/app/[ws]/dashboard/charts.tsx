@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { formatDay } from "@/lib/dates";
 
 /*
  * Chart colors: categorical slots 1-3 of the reference palette, validated for
@@ -14,8 +15,6 @@ const SERIES = [
 ] as const;
 
 type Day = { day: string; received: number; bot: number; agent: number };
-
-const fmtDay = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString([], { month: "short", day: "numeric" });
 
 /** Axis scale with whole-number steps of 1, 2 or 5 (×10ⁿ), so every tick label is exact. */
 function niceScale(v: number) {
@@ -69,7 +68,7 @@ export function MessagesChart({ data }: { data: Day[] }) {
           {data.map((d, i) =>
             i % 2 === last % 2 ? (
               <text key={d.day} x={x(i)} y={H - 8} textAnchor="middle" fontSize={12} fill="var(--muted)">
-                {fmtDay(d.day)}
+                {formatDay(d.day)}
               </text>
             ) : null,
           )}
@@ -112,7 +111,7 @@ export function MessagesChart({ data }: { data: Day[] }) {
               transform: hover > data.length / 2 ? "translateX(calc(-100% - 12px))" : "translateX(12px)",
             }}
           >
-            <p className="mb-1 font-medium">{fmtDay(hovered.day)}</p>
+            <p className="mb-1 font-medium">{formatDay(hovered.day)}</p>
             {SERIES.map((s) => (
               <p key={s.key} className="flex items-center gap-2 text-muted">
                 <span className="inline-block size-2 rounded-full" style={{ background: s.color }} />
@@ -138,7 +137,7 @@ export function MessagesChart({ data }: { data: Day[] }) {
           <tbody>
             {data.map((d) => (
               <tr key={d.day} className="border-t border-border">
-                <td className="py-1">{fmtDay(d.day)}</td>
+                <td className="py-1">{formatDay(d.day)}</td>
                 {SERIES.map((s) => (
                   <td key={s.key} className="py-1 text-right tabular-nums">
                     {d[s.key]}

@@ -16,6 +16,7 @@ export default async function InboxPage({ params, searchParams }: { params: Prom
   return (
     <Inbox
       wsId={String(workspace.id)}
+      timezone={workspace.timezone}
       currentUserId={session.user.id}
       readOnly={role === "viewer"}
       initialConversations={conversations}

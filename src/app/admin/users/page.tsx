@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { desc, eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { formatDateTime } from "@/lib/dates";
 import { requireAdmin } from "@/lib/auth";
 import { impersonateUser } from "@/app/session-actions";
 import { Badge, PageHeader, Table, Td } from "@/components/ui";
@@ -32,7 +33,7 @@ export default async function AdminUsers() {
             <Td>{user.email}</Td>
             <Td>{accounts}</Td>
             <Td>{user.sessionCount}</Td>
-            <Td className="text-muted">{user.lastActiveAt?.toLocaleString() ?? "Never"}</Td>
+            <Td className="text-muted">{user.lastActiveAt ? `${formatDateTime(user.lastActiveAt, "UTC")} UTC` : "Never"}</Td>
             <Td className="whitespace-nowrap text-right">
               {user.id !== session.user.id ? (
                 <>

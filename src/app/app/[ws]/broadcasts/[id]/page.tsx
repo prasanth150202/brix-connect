@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, desc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { formatDateTime } from "@/lib/dates";
 import { canManage, requireWorkspace } from "@/lib/auth";
 import { broadcastStats } from "@/lib/broadcasts";
 import { Badge, Button, Card, PageHeader, Stat, Table, Td } from "@/components/ui";
@@ -41,7 +42,7 @@ export default async function BroadcastPage({ params }: { params: Promise<{ ws: 
       </Link>
       <PageHeader
         title={b.name}
-        description={`${channel.name} · ${b.status === "scheduled" ? `scheduled for ${b.scheduledAt?.toLocaleString()}` : b.status}`}
+        description={`${channel.name} · ${b.status === "scheduled" && b.scheduledAt ? `scheduled for ${formatDateTime(b.scheduledAt, workspace.timezone)}` : b.status}`}
         actions={
           live && canManage(role) ? (
             <form action={cancelBroadcast.bind(null, String(workspace.id), b.id)}>

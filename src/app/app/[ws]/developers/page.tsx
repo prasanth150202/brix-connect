@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { desc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { formatDateTime } from "@/lib/dates";
 import { canManage, requireWorkspace } from "@/lib/auth";
 import { requestOrigin } from "@/lib/tenant";
 import { WEBHOOK_EVENTS } from "@/lib/webhooks";
@@ -101,7 +102,7 @@ export default async function DevelopersPage({ params }: { params: Promise<{ ws:
                 <p className="truncate font-mono text-xs">{h.url}</p>
                 <p className="text-xs text-muted">
                   {h.events.join(", ")} · last: {h.lastStatus ?? "never"}
-                  {h.lastDeliveryAt ? ` (${h.lastDeliveryAt.toLocaleString()})` : ""}
+                  {h.lastDeliveryAt ? ` (${formatDateTime(h.lastDeliveryAt, workspace.timezone)})` : ""}
                 </p>
               </div>
               {manage ? (
@@ -125,6 +126,7 @@ export default async function DevelopersPage({ params }: { params: Promise<{ ws:
       <Card>
         <h2 className="font-semibold">REST API</h2>
         <p className="mt-1 text-sm text-muted">Base URL {origin}. JSON in and out; 120 requests per minute.</p>
+        <div className="overflow-x-auto">
         <table className="mt-3 w-full text-left text-sm">
           <tbody className="divide-y divide-border">
             {ENDPOINTS.map(([m, path, desc]) => (
@@ -138,6 +140,7 @@ export default async function DevelopersPage({ params }: { params: Promise<{ ws:
             ))}
           </tbody>
         </table>
+        </div>
         <pre className="mt-4 overflow-x-auto rounded-md bg-gray-900 p-3 text-xs text-gray-100">{`curl -X POST ${origin}/api/v1/contacts \\
   -H "Authorization: Bearer YOUR_API_KEY" -H "Content-Type: application/json" \\
   -d '{"phone":"+919876543210","name":"Asha","tags":["website-lead"],"fields":{"city":"Chennai"}}'`}</pre>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { savePref } from "@/lib/prefs";
 
 const THEMES = [
   { id: "light", label: "Light", swatch: "linear-gradient(135deg,#fffdf9 50%,#f3efe7 50%)" },
@@ -14,7 +15,7 @@ function subscribe(cb: () => void) {
 }
 const current = () => document.documentElement.dataset.theme || "graphite";
 
-/** Switches the colour theme. The choice is kept in localStorage and applied before paint by a script in the root layout. */
+/** Switches the colour theme. The root layout applies the saved choice (see lib/prefs). */
 export function ThemeSwitcher({ className = "" }: { className?: string }) {
   const theme = useSyncExternalStore(subscribe, current, () => "graphite");
   return (
@@ -28,9 +29,7 @@ export function ThemeSwitcher({ className = "" }: { className?: string }) {
           aria-pressed={theme === t.id}
           onClick={() => {
             document.documentElement.dataset.theme = t.id;
-            try {
-              localStorage.setItem("theme", t.id);
-            } catch {}
+            savePref("theme", t.id);
           }}
           className={`size-6 rounded-full ring-1 ring-inset ring-white/30 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${theme === t.id ? "outline-2 outline-offset-2 outline-accent" : "opacity-70 hover:opacity-100"}`}
           style={{ background: t.swatch }}
